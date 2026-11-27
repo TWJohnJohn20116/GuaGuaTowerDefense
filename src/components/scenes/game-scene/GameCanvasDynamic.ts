@@ -315,6 +315,44 @@ function drawImpactParticles(
   ctx.globalAlpha = 1;
 }
 
+/**
+ * 槍口閃光：奶油貼紙圓 + 白色邊 + 墨線，中心留主色點。
+ * strength 只影響外觀（開火後 80ms 內由 1 衰減到 0），不參與任何戰鬥計算。
+ */
+export const drawMuzzleFlash = (
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  centerY: number,
+  rotation: number,
+  muzzleX: number,
+  strength: number,
+  color: string,
+): void => {
+  if (!(strength > 0)) return;
+  const alpha = Math.min(1, strength);
+  // 半徑留出奶油帶：白邊 5px 與墨線 2px 會吃掉內圈，太小就只剩一圈白
+  const flashR = 4.4 + alpha * 3.6;
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.arc(muzzleX, 0, flashR, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = '#fff8ef';
+  ctx.fill();
+  ctx.strokeStyle = '#2e2440';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(muzzleX, 0, flashR * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+};
+
 // 升級 / 出售動畫已搬至 ./GameCanvasUpgradeFx.ts 與 ./GameCanvasPlaceFx.ts
 // 火焰塔噴射特效已搬至 ./flameEffectNordic.ts (drawFlameEffectsNordic)
 
@@ -478,11 +516,21 @@ function drawTowers(
       ctx.shadowBlur = 15 * effectiveGlowIntensity;
     }
 
-    // 升級期間額外發光
+    // 升級脈衝：貼紙圓環（白邊＋墨線），取代原本的整塔發光模糊
     if (upgradeElapsed < upgradePulseDur) {
       const upgradeP = upgradeElapsed / upgradePulseDur;
-      ctx.shadowColor = towerColor;
-      ctx.shadowBlur = (1 - upgradeP) * 25;
+      const ringR = effectiveRadius + 5 + upgradeP * 12;
+      ctx.save();
+      ctx.globalAlpha = (1 - upgradeP) * 0.95;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 使用塔模型統一繪製系統, 支援 Mod 模型類型 + 皮膚模型集
@@ -519,18 +567,10 @@ function drawTowers(
       ctx.restore();
     }
 
-    // 攻擊閃光 (雷射 / 閃電 / 錢塔除外)
+    // 攻擊閃光（雷射 / 閃電 / 錢塔除外）：貼紙槍口閃光
     if (attackElapsed < 80 && tower.type !== 'laser' && tower.type !== 'lightning' && tower.type !== 'money') {
-      const flashAlpha = 1 - attackElapsed / 80;
-      ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate(tower.rotation);
       const muzzleX = (tower.type === 'sniper' ? radius + 14 : radius + 8) - recoilAmount;
-      ctx.beginPath();
-      ctx.arc(muzzleX, 0, 4 + flashAlpha * 3, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 200, ${flashAlpha * 0.8})`;
-      ctx.fill();
-      ctx.restore();
+      drawMuzzleFlash(ctx, centerX, centerY, tower.rotation, muzzleX, 1 - attackElapsed / 80, towerColor);
     }
 
     // 建造時的環形擴散
