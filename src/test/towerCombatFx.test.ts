@@ -81,7 +81,11 @@ describe('升級脈衝貼紙造型', () => {
   it.each([0, 120, 400, 800, 1200, 1600, 2300])('elapsed %s 都以墨線收邊，且不建立漸層', (elapsed) => {
     const r = run([upgrade()], 1000 + elapsed);
     if (r.calls.length === 0) return;
-    expect(r.calls.some(c => c.method === 'stroke' && c.stroke === '#2e2440')).toBe(true);
+    // 後段只剩等級文字，墨線畫在 strokeText 上，兩者都算墨色收邊
+    const inked = r.calls.some(
+      c => (c.method === 'stroke' || c.method === 'strokeText') && c.stroke === '#2e2440',
+    );
+    expect(inked).toBe(true);
     expect(r.calls.some(c => c.method === 'createLinearGradient' || c.method === 'createRadialGradient')).toBe(false);
   });
 
