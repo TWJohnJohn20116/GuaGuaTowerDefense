@@ -19,9 +19,6 @@ const INK = '#2e2440';
 const WHITE = '#ffffff';
 const CREAM = '#fff8ef';
 
-const alphaHex = (a: number): string =>
-  Math.max(0, Math.min(255, Math.round(a * 255))).toString(16).padStart(2, '0');
-
 /** 已 beginPath 的路徑：白貼紙邊 → 填色 → 墨線。 */
 const paintSticker = (
   ctx: CanvasRenderingContext2D,
@@ -184,7 +181,7 @@ const drawFlyingSticker = (
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  drawTrailSticker(ctx, r, hitEffect, projColor, trailColor);
+  drawTrailSticker(ctx, r, hitEffect, trailColor);
   drawBodySticker(ctx, r, hitEffect, projColor);
   ctx.restore();
 };
@@ -194,7 +191,6 @@ const drawTrailSticker = (
   ctx: CanvasRenderingContext2D,
   r: number,
   hitEffect: string,
-  projColor: string,
   trailColor: string,
 ): void => {
   if (hitEffect === 'fire' || hitEffect === 'explosive') {
