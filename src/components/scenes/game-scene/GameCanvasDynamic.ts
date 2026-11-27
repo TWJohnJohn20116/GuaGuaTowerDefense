@@ -307,6 +307,10 @@ function drawImpactParticles(
     ctx.beginPath();
     ctx.arc(px, py, p.size * (tileSize / 60), 0, Math.PI * 2);
     ctx.fill();
+    // 貼紙邊：與塔、敵人、投射物同一套深紫墨線
+    ctx.strokeStyle = '#2e2440';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   });
   ctx.globalAlpha = 1;
 }
