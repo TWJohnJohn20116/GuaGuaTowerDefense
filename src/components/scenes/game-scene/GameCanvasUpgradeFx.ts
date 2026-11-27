@@ -42,12 +42,16 @@ export function drawUpgradeAnimations(
       const beamP = elapsed / 700;
       const beamAlpha = beamP < 0.3 ? beamP / 0.3 : 1 - (beamP - 0.3) / 0.7;
       const beamW = tileSize * 0.5 * (1 - beamP * 0.3);
-      const grad = ctx.createLinearGradient(acx, ay - tileSize * 4, acx, acy);
-      grad.addColorStop(0, 'rgba(255, 255, 200, 0)');
-      grad.addColorStop(0.5, `rgba(255, 215, 0, ${beamAlpha * 0.5})`);
-      grad.addColorStop(1, `rgba(255, 215, 0, ${beamAlpha * 0.9})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(acx - beamW / 2, ay - tileSize * 4, beamW, tileSize * 4 + tileSize * 0.3);
+      // 平面奶油光柱＋墨線，取代原本的透明漸層
+      const beamTop = ay - tileSize * 4;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, beamAlpha) * 0.9;
+      ctx.fillStyle = '#fff8ef';
+      ctx.fillRect(acx - beamW / 2, beamTop, beamW, tileSize * 4.3);
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(acx - beamW / 2, beamTop, beamW, tileSize * 4.3);
+      ctx.restore();
     }
 
     // 效果 1：閃光 (0-400ms) - 滿級時更亮
@@ -55,10 +59,16 @@ export function drawUpgradeAnimations(
       const flashP = elapsed / 400;
       const flashAlpha = (1 - flashP) * (isMax ? 0.85 : 0.6);
       const flashR = baseRadius + flashP * tileSize * (isMax ? 0.3 : 0.15);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, flashAlpha);
       ctx.beginPath();
       ctx.arc(acx, acy, flashR, 0, Math.PI * 2);
-      ctx.fillStyle = isMax ? `rgba(255, 230, 100, ${flashAlpha})` : `rgba(255, 255, 255, ${flashAlpha})`;
+      ctx.fillStyle = isMax ? '#ffe680' : '#fff8ef';
       ctx.fill();
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 效果 2：擴展光環 - 主環 (0-900ms)
@@ -68,9 +78,12 @@ export function drawUpgradeAnimations(
       const ringAlpha = (1 - ringP) * 0.7;
       ctx.beginPath();
       ctx.arc(acx, acy, ringR, 0, Math.PI * 2);
-      ctx.strokeStyle = anim.towerColor;
-      ctx.lineWidth = 3 * (1 - ringP);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 6 * (1 - ringP) + 2;
       ctx.globalAlpha = ringAlpha;
+      ctx.stroke();
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 2.4 * (1 - ringP) + 1;
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -83,8 +96,11 @@ export function drawUpgradeAnimations(
       ctx.beginPath();
       ctx.arc(acx, acy, ring2R, 0, Math.PI * 2);
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2 * (1 - ring2P);
+      ctx.lineWidth = 3.5 * (1 - ring2P) + 1.5;
       ctx.globalAlpha = ring2Alpha;
+      ctx.stroke();
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 1.8 * (1 - ring2P) + 0.8;
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -94,23 +110,34 @@ export function drawUpgradeAnimations(
       const ringP = (elapsed - 300) / 1200;
       const ringR = baseRadius + ringP * tileSize * 1.2;
       const ringAlpha = (1 - ringP) * 0.6;
-      const hue = (elapsed * 0.4) % 360;
+      // 改用塔色實線環，不再逐幀換色（貼紙風只有一個強調色）
       ctx.beginPath();
       ctx.arc(acx, acy, ringR, 0, Math.PI * 2);
-      ctx.strokeStyle = `hsla(${hue}, 100%, 60%, ${ringAlpha})`;
-      ctx.lineWidth = 4 * (1 - ringP);
+      ctx.globalAlpha = ringAlpha;
+      ctx.strokeStyle = anim.towerColor;
+      ctx.lineWidth = 5 * (1 - ringP) + 2;
       ctx.stroke();
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 2 * (1 - ringP) + 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
 
     // 效果 3：發光底圈 (0-700ms)
     if (elapsed < 700) {
       const glowP = elapsed / 700;
       const glowR = baseRadius + 8 + glowP * 4;
-      const glowAlpha = (1 - glowP) * 0.35;
+      const glowAlpha = (1 - glowP) * 0.5;
+      ctx.save();
+      ctx.globalAlpha = glowAlpha;
       ctx.beginPath();
       ctx.arc(acx, acy, glowR, 0, Math.PI * 2);
-      ctx.fillStyle = anim.towerColor + Math.floor(glowAlpha * 255).toString(16).padStart(2, '0');
+      ctx.fillStyle = '#fff8ef';
       ctx.fill();
+      ctx.strokeStyle = '#2e2440';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 效果 4：星星粒子 (100-1200ms)
@@ -175,6 +202,9 @@ function drawStarParticles(
     }
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = '#2e2440';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -204,14 +234,13 @@ function drawSparkParticles(
     ctx.save();
     ctx.translate(px, py);
     ctx.globalAlpha = pAlpha;
-    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, pSize * 2);
-    grad.addColorStop(0, '#fff');
-    grad.addColorStop(0.5, '#ffd700');
-    grad.addColorStop(1, 'rgba(255, 165, 0, 0)');
-    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, pSize * 1.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, pSize, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd700';
     ctx.fill();
+    ctx.strokeStyle = '#2e2440';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -242,8 +271,8 @@ function drawLevelText(
   ctx.textBaseline = 'middle';
   ctx.globalAlpha = txtAlpha;
 
-  ctx.strokeStyle = '#000000';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#2e2440';
+  ctx.lineWidth = 4;
   ctx.strokeText(`Lv.${newLevel}`, 0, 0);
 
   ctx.fillStyle = isMax ? '#ffe680' : '#ffd700';
@@ -275,15 +304,12 @@ function drawMaxLevelText(
   ctx.textBaseline = 'middle';
   ctx.globalAlpha = txtAlpha;
 
-  ctx.strokeStyle = '#000000';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#2e2440';
+  ctx.lineWidth = 5;
   ctx.strokeText(label, 0, 0);
 
-  const grad = ctx.createLinearGradient(-tileSize * 0.3, -tileSize * 0.2, tileSize * 0.3, tileSize * 0.2);
-  grad.addColorStop(0, '#ffd700');
-  grad.addColorStop(0.5, '#fff8dc');
-  grad.addColorStop(1, '#ffa500');
-  ctx.fillStyle = grad;
+  // 單一金色填字，不再用三色漸層
+  ctx.fillStyle = '#ffd700';
   ctx.fillText(label, 0, 0);
   ctx.restore();
   ctx.globalAlpha = 1;
