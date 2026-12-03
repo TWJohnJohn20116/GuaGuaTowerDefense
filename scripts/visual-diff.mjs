@@ -10,7 +10,7 @@
  * 零依賴、零 DOM 副作用：只建立離線 canvas，絕不 append 到 document——
  * 量測工具一旦改變頁面佈局，後面拍的截圖就不可信。
  *
- * 契約：const expr = diffStatsExpr(baseUrl, curUrl, 16, [{ x, y, w, h }]);
+ * 契約：const expr = diffBothExpr(baseUrl, curUrl, 16, [{ x, y, w, h }]);
  */
 
 const MAX_EDGE = 640; // 比像素統計（480）高：diff 要看得出 1~2px 的位移
@@ -142,10 +142,10 @@ const STATS_BODY = [
   '  h: maxY[worstIndex] - minY[worstIndex] + 1,',
   '  changed: cellChanged[worstIndex],',
   '};',
-  'return JSON.stringify({ width: W, height: H, totalPixels, comparedPixels,',
+  'const stats = { width: W, height: H, totalPixels, comparedPixels,',
   '  maskedPixels: mask.masked, changedPixels,',
   '  diffPercent: comparedPixels ? round((changedPixels / comparedPixels) * 100, 2) : 0,',
-  '  grid: { cols: GRID, rows: GRID, cells }, worst });',
+  '  grid: { cols: GRID, rows: GRID, cells }, worst };',
 ].join('\n');
 
 // 差異圖：current 壓成灰階當底圖，changed 塗 #ff2d55，mask 塗 #303040
@@ -163,7 +163,7 @@ const IMAGE_BODY = [
   '  data[p] = gray; data[p + 1] = gray; data[p + 2] = gray; data[p + 3] = 255;',
   '}',
   'outCtx.putImageData(image, 0, 0);',
-  "return JSON.stringify({ dataUrl: out.toDataURL('image/png'), width: W, height: H });",
+  "const image = { dataUrl: out.toDataURL('image/png'), width: W, height: H };",
 ].join('\n');
 
 /** 組出表達式：常數（含 dataURL 字面值）→ 共用工具 → 載入 → 主體 */
@@ -183,12 +183,18 @@ function compose(baselineDataUrl, currentDataUrl, threshold, maskRects, body) {
   ].join('\n');
 }
 
-/** A. 統計：尺寸、總數、mask、changed、diffPercent、3x3 分區、worst 包圍盒 */
-export function diffStatsExpr(baselineDataUrl, currentDataUrl, threshold, maskRects) {
-  return compose(baselineDataUrl, currentDataUrl, threshold, maskRects, STATS_BODY);
-}
-
-/** B. 差異圖：resolve 成 { dataUrl, width, height }（dataUrl 為 image/png） */
-export function diffImageExpr(baselineDataUrl, currentDataUrl, threshold, maskRects) {
-  return compose(baselineDataUrl, currentDataUrl, threshold, maskRects, IMAGE_BODY);
+/**
+ * 一次解碼同時回統計與差異圖。
+ * 原本拆成兩個表達式：同一張基準圖與截圖各解碼一次、各逐像素掃一遍，
+ * 而兩者共用 PAGE_LOAD 的全部中間結果，本來就沒有理由分兩趟。
+ * resolve 成 { stats, image: { dataUrl, width, height } }。
+ */
+export function diffBothExpr(baselineDataUrl, currentDataUrl, threshold, maskRects) {
+  return compose(
+    baselineDataUrl,
+    currentDataUrl,
+    threshold,
+    maskRects,
+    `${STATS_BODY}\n${IMAGE_BODY}\nreturn JSON.stringify({ stats, image });`,
+  );
 }

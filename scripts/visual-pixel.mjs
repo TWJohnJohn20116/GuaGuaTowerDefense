@@ -13,7 +13,7 @@
  * 回傳值是 JSON 字串，呼叫端需自行 JSON.parse。
  */
 
-const MAX_EDGE = 480; // 最長邊上限：1600x900 → 480x270（約 13 萬像素），getImageData 才不會拖慢整個流程
+const MAX_EDGE = 360; // 最長邊預設上限：1600x900 → 360x203（約 7.3 萬像素）；呼叫端可覆寫
 const EDGE_LUMA_GAP = 24; // 相鄰亮度差超過這個值算一條邊（雜訊以下的差異不計）
 const BLANK_COLORS = 16; // 量化後顏色種類少於此 → 可能是單色底
 const BLANK_EDGE = 0.002; // 邊緣密度低於此 → 沒有可辨識內容
@@ -23,7 +23,7 @@ const BLANK_EDGE = 0.002; // 邊緣密度低於此 → 沒有可辨識內容
  * @param {string} dataUrl base64 JPEG / PNG 的 data URL
  * @returns {string} 可直接丟給 Runtime.evaluate 的表達式（解析為 JSON 字串）
  */
-export function pixelStatsExpr(dataUrl) {
+export function pixelStatsExpr(dataUrl, maxEdge = MAX_EDGE) {
   // dataURL 動輒 200~400 KB，用 JSON.stringify 內嵌可安全處理引號與反斜線。
   // U+2028 / U+2029 在舊引擎會被當成換行而斷掉字串，先轉義。
   const literal = JSON.stringify(String(dataUrl))
@@ -45,7 +45,7 @@ export function pixelStatsExpr(dataUrl) {
   if (!w0 || !h0) throw new Error('pixelStats: 圖片尺寸為 0');
 
   // 等比縮到最長邊 <= MAX_EDGE，大圖才不會把 getImageData 拖成秒級
-  const ratio = Math.min(1, ${MAX_EDGE} / Math.max(w0, h0));
+  const ratio = Math.min(1, ${maxEdge} / Math.max(w0, h0));
   const w = Math.max(1, Math.round(w0 * ratio));
   const h = Math.max(1, Math.round(h0 * ratio));
 

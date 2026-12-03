@@ -20,7 +20,7 @@ const loadModules = () =>
     pixel: p?.pixelStatsExpr ?? null,
   })));
 
-export function createShots({ FORMAT, DPR, sleep }) {
+export function createShots({ FORMAT, DPR, sleep, pixelEdge = 360 }) {
   const quality = (q) => (FORMAT === 'jpeg' ? { quality: q } : {});
 
   // 刻意不做虛擬時間凍結：實測 Emulation.setVirtualTimePolicy 在 headless 下不回響，
@@ -54,7 +54,7 @@ export function createShots({ FORMAT, DPR, sleep }) {
     try {
       const { result } = await cdp.send(
         'Runtime.evaluate',
-        { expression: mods.pixel(dataUrl), returnByValue: true, awaitPromise: true },
+        { expression: mods.pixel(dataUrl, pixelEdge), returnByValue: true, awaitPromise: true },
         sessionId,
       );
       return result?.value ? JSON.parse(result.value) : null;
@@ -132,33 +132,24 @@ export function createShots({ FORMAT, DPR, sleep }) {
     const currentDataUrl = `data:image/${FORMAT === 'png' ? 'png' : 'jpeg'};base64,${currentBase64}`;
     const masks = maskRects ?? [];
     try {
-      const statsRes = await cdp.send(
+      // 一次 evaluate 同時拿統計與差異圖：分兩次會把同一張圖解碼、逐像素掃兩遍
+      const { result } = await cdp.send(
         'Runtime.evaluate',
         {
-          expression: mod.diffStatsExpr(baselineDataUrl, currentDataUrl, tolerance, masks),
+          expression: mod.diffBothExpr(baselineDataUrl, currentDataUrl, tolerance, masks),
           returnByValue: true,
           awaitPromise: true,
         },
         sessionId,
       );
-      const stats = statsRes.result?.value ? JSON.parse(statsRes.result.value) : null;
+      const payload = result?.value ? JSON.parse(result.value) : null;
+      const stats = payload?.stats ?? null;
       let diffFile = null;
-      if (diffOutFile) {
-        const imgRes = await cdp.send(
-          'Runtime.evaluate',
-          {
-            expression: mod.diffImageExpr(baselineDataUrl, currentDataUrl, tolerance, masks),
-            returnByValue: true,
-            awaitPromise: true,
-          },
-          sessionId,
-        );
-        const payload = imgRes.result?.value ? JSON.parse(imgRes.result.value) : null;
-        const comma = payload?.dataUrl ? payload.dataUrl.indexOf(',') : -1;
-        if (comma > 0) {
-          writeFileSync(diffOutFile, Buffer.from(payload.dataUrl.slice(comma + 1), 'base64'));
-          diffFile = diffOutFile;
-        }
+      const dataUrl = payload?.image?.dataUrl ?? '';
+      const comma = dataUrl.indexOf(',');
+      if (diffOutFile && comma > 0) {
+        writeFileSync(diffOutFile, Buffer.from(dataUrl.slice(comma + 1), 'base64'));
+        diffFile = diffOutFile;
       }
       return { stats, diffFile };
     } catch (error) {
