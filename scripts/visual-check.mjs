@@ -24,7 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createShots } from './visual-shots.mjs';
-import { killTree, removeProfileDir, sweepStaleProfiles } from './visual-browser.mjs';
+import { killTree, launchBrowser, openWorker, removeProfileDir, sweepStaleProfiles } from './visual-browser.mjs';
 import { planSheet } from './visual-sheet.mjs';
 import {
   baselinePath,
@@ -56,7 +56,10 @@ const SETTLE_MAX_MS = Number(argv['settle-max'] ?? 15000);
 const SETTLE_POLL_MS = 120;
 // 實測：8 反而比 5 慢（vite transform 與 8 個分頁搶 CPU），5 是最佳點
 // 實測：5→16.0s、7→15.4s、10→19.8s（分頁搶 CPU），7 是甜蜜點
-const CONCURRENCY = Math.max(1, Number(argv.concurrency ?? 7));
+// 實測（19 場景、單尺寸）：5→16.0s、7→15.4s、8→15.4s、10→19.8s——分頁一多就開始搶 CPU。
+// 預設再跟機器核數夾一次：CI 的 2 核 runner 上開 7 條 lane 只會互相拖慢。
+const DEFAULT_CONCURRENCY = Math.min(7, Math.max(2, (os.cpus?.().length ?? 4) - 1));
+const CONCURRENCY = Math.max(1, Number(argv.concurrency ?? DEFAULT_CONCURRENCY));
 const WITH_DOM = argv['no-dom'] !== 'true';
 // JPEG 比 PNG 快 3–5 倍、檔案小 4 倍；驗證看的是版面不是像素級精度
 const FORMAT = argv.format === 'png' ? 'png' : 'jpeg';
@@ -92,29 +95,16 @@ const DIFF_LIMIT_PERCENT = Number(argv['diff-limit'] ?? 0.5);
 const MASK_SELECTORS = String(argv.mask ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const RETRY = Math.max(0, Number(argv.retry ?? 0));
 // 0 = 不清理；>0 只留最近 N 輪
-const KEEP = Number(argv.keep ?? 0);
+const KEEP = Number(argv.keep ?? 5); // 一輪 19 幀，預設保留最近 5 輪
 const COMPARE_LAST = argv['compare-last'] === 'true';
 // 戰鬥場景的 canvas 每幀都不同：用 --mask=canvas 把動態區塗掉再比（headless 的虛擬時間凍結實測會卡住截圖）
 
 const log = (...a) => console.log('[visual-check]', ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 截圖與稽核的五個動作抽在 visual-shots.mjs：主檔要守住 §3 的 888 行上限
-const shots = createShots({ FORMAT, DPR, sleep });
-const truncate = (s, n) => (s.length > n ? `${s.slice(0, n)}…` : s);
-
-// CDP 的 console 參數是 RemoteObject：字串在 value，其他型別只有 description
-function remoteArgText(a) {
-  if (!a) return '';
-  if (a.type === 'string') return String(a.value ?? '');
-  return String(a.description ?? a.value ?? '');
-}
-
-// 只過濾明確的雜訊來源；不要用寬鬆規則，否則會把真錯誤一起吃掉
-const CONSOLE_NOISE = ['[vite]', 'Download the React DevTools', 'React DevTools']
-function isIgnorableConsole(text) {
-  const head = text.slice(0, 120);
-  return CONSOLE_NOISE.some((s) => head.includes(s));
-}
+// 像素統計只看邊緣密度與色數，最長邊 360 就夠；調低可省掉約 44% 的逐像素迴圈
+const PIXEL_EDGE = Math.max(120, Math.min(960, Number(argv['pixel-edge'] ?? 360)));
+const shots = createShots({ FORMAT, DPR, sleep, pixelEdge: PIXEL_EDGE });
 
 /**
  * 字型就緒 + 兩帧：中文字型沒載完就截圖，拍到的是 fallback 字重，
@@ -169,165 +159,16 @@ function readScenes() {
   return [...m[1].matchAll(/'([a-zA-Z]+)'/g)].map((x) => x[1]);
 }
 
-/* ------------------------------------------------------------------ CDP */
-
-async function launchBrowser(browser) {
-  const userDir = path.join(os.tmpdir(), `vc-profile-${Date.now()}`);
-  const child = spawn(
-    browser,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--hide-scrollbars',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-extensions',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${userDir}`,
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  );
-
-  const wsUrl = await new Promise((resolve, reject) => {
-    let buf = '';
-    // 逾時也要收掉剛 spawn 的瀏覽器：不殺就留一支沒有視窗的孤兒，重跑幾次疊成一片
-    const timer = setTimeout(() => {
-      killTree(child);
-      removeProfileDir(userDir);
-      reject(new Error('瀏覽器 DevTools 沒起來（20s）'));
-    }, 20000);
-    child.stderr.on('data', (d) => {
-      buf += d.toString();
-      const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (m) {
-        clearTimeout(timer);
-        resolve(m[1]);
-      }
-    });
-  });
-
-  const ws = new WebSocket(wsUrl);
-  await new Promise((resolve, reject) => {
-    ws.addEventListener('open', resolve, { once: true });
-    ws.addEventListener('error', () => {
-      killTree(child);
-      removeProfileDir(userDir);
-      reject(new Error('CDP WebSocket 連線失敗'));
-    }, { once: true });
-  });
-
-  let seq = 0;
-  const pending = new Map();
-  const waiters = new Map();
-  // 持久監聽：waiters 是一次性的，console／網路錯誤要跨整個 lane 持續收
-  const persistent = new Map();
-
-  ws.addEventListener('message', (ev) => {
-    const msg = JSON.parse(ev.data);
-    if (msg.id && pending.has(msg.id)) {
-      const { resolve, reject } = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (msg.error) reject(new Error(`${msg.error.message}`));
-      else resolve(msg.result);
-      return;
-    }
-    const key = `${msg.sessionId ?? ''}:${msg.method}`;
-    const waiter = waiters.get(key);
-    if (waiter) {
-      waiters.delete(key);
-      waiter(msg.params);
-    }
-    const hs = persistent.get(key);
-    if (hs) for (const h of [...hs]) h(msg.params);
-  });
-
-  const send = (method, params = {}, sessionId) =>
-    new Promise((resolve, reject) => {
-      const id = ++seq;
-      pending.set(id, { resolve, reject });
-      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-
-  const waitEvent = (method, sessionId, timeoutMs = 15000) =>
-    new Promise((resolve, reject) => {
-      const key = `${sessionId ?? ''}:${method}`;
-      const timer = setTimeout(() => {
-        waiters.delete(key);
-        reject(new Error(`等待 ${method} 逾時`));
-      }, timeoutMs);
-      waiters.set(key, (params) => {
-        clearTimeout(timer);
-        resolve(params);
-      });
-    });
-
-  const on = (sessionId, method, handler) => {
-    const key = `${sessionId ?? ''}:${method}`;
-    if (!persistent.has(key)) persistent.set(key, new Set());
-    persistent.get(key).add(handler);
-    return () => persistent.get(key)?.delete(handler);
-  };
-
-  return { child, ws, send, waitEvent, on, userDir };
-}
-
-/** 開一個分頁當 worker：整條 lane 共用，之後只換 hash，不重新載入 */
-async function openWorker(cdp) {
-  const { send } = cdp;
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
-  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-  await send('Page.enable', {}, sessionId);
-  await send('Runtime.enable', {}, sessionId);
-  await send('Log.enable', {}, sessionId);
-  await send('Network.enable', {}, sessionId);
-
-  // 用 CDP 事件取代正則嗅探 innerHTML：正則抓不到 React warning、chunk 404、CSP 拒絕
-  const events = [];
-  // loadingFailed 只給 requestId，沒有 URL；要自己建表才查得出是哪個資源掛了
-  const reqUrls = new Map();
-  cdp.on(sessionId, 'Network.requestWillBeSent', (p) => {
-    if (p.requestId && p.request?.url) reqUrls.set(p.requestId, p.request.url);
-  });
-  cdp.on(sessionId, 'Runtime.consoleAPICalled', (p) => {
-    if (p.type !== 'error' && p.type !== 'warning' && p.type !== 'assert') return;
-    const text = (p.args ?? '').map(remoteArgText).join(' ').trim();
-    if (!text || text === '%c' || isIgnorableConsole(text)) return;
-    // dev 環境的更新檢查會撞 GitHub API 限流（403），那是環境不是畫面問題：降成警告
-    const level = text.includes('[更新檢查]') ? 'update' : p.type === 'assert' ? 'error' : p.type;
-    events.push({ kind: 'console', level, text: truncate(text, 400) });
-  });
-  cdp.on(sessionId, 'Log.entryAdded', (p) => {
-    const e = p.entry ?? {};
-    if (e.level !== 'error' && e.level !== 'warning') return;
-    const text = String(e.text ?? '').trim();
-    const url = String(e.url ?? '');
-    if (!text || isIgnorableConsole(text)) return;
-    // favicon 在 dev 幾乎必然 404，報它只會訓練使用者忽略紅字
-    if (/\/favicon\.ico(\?|$)/.test(url)) return;
-    events.push({ kind: 'log', level: e.level, source: e.source ?? '', text: truncate(text, 400), url });
-  });
-  cdp.on(sessionId, 'Network.loadingFailed', (p) => {
-    // ERR_ABORTED 是 hash 切場景與主動取消造成的正常現象，不算錯誤
-    if (p.errorText === 'net::ERR_ABORTED') return;
-    const url = reqUrls.get(p.requestId) ?? '';
-    if (/\/favicon\.ico(\?|$)/.test(url)) return;
-    events.push({
-      kind: 'network',
-      level: 'error',
-      text: `${p.type ?? 'resource'} ${p.errorText ?? 'failed'}`,
-      url,
-    });
-  });
-
-  return { targetId, sessionId, warm: false, events };
-}
 
 /** 切場景：第一張用 Page.navigate（冷啟），之後改 location.hash 由 App 的 dev 監聽接手 */
 async function switchScene(cdp, baseUrl, worker, scene, size) {
   const { send, waitEvent } = cdp;
-  await send('Emulation.setDeviceMetricsOverride',
-    { width: size.w, height: size.h, deviceScaleFactor: DPR, mobile: false }, worker.sessionId);
+  // 同一條 lane 連續同尺寸時不必重設：setDeviceMetricsOverride 會強制重排，settle 又得重等一輪
+  if (worker.sizeKey !== size.key) {
+    await send('Emulation.setDeviceMetricsOverride',
+      { width: size.w, height: size.h, deviceScaleFactor: DPR, mobile: false }, worker.sessionId);
+    worker.sizeKey = size.key;
+  }
 
   if (!worker.warm) {
     const loaded = waitEvent('Page.loadEventFired', worker.sessionId);
@@ -345,8 +186,11 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
   const sessionId = worker.sessionId;
   worker.events.length = 0; // 每個場景只收自己的錯誤，避免跨場景污染
 
+  const sceneStart = Date.now();
   try {
+    const tSwitch = Date.now();
     await switchScene(cdp, baseUrl, worker, scene, size);
+    const switchMs = Date.now() - tSwitch;
 
     // 場景是 React.lazy 載入的：loadEventFired 時 chunk 還沒到，
     // 固定 sleep 會拍到「載入中」的空畫面（且 DOM 仍非空，程式檢查抓不到）。
@@ -370,7 +214,9 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     }
     const settleMs = Date.now() - settleStart;
     await sleep(SETTLE_MS); // 穩定後再留一點時間給字型與動畫
+    const tFonts = Date.now();
     await waitFontsAndFrames(cdp, sessionId); // 字型沒就緒就截圖，字級與對比度判斷會失真
+    const fontsMs = Date.now() - tFonts;
 
     // 需要拍「開啟後」的狀態時，先在頁面內執行腳本（例如點開 details、modal）
     if (PRE_SCRIPT.length) {
@@ -384,7 +230,9 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     const maskRects = MASK_SELECTORS.length ? await shots.collectMaskRects(cdp, sessionId, MASK_SELECTORS) : [];
 
     // 稽核放在 PRE_SCRIPT 之後：要檢查的是使用者真正看到的狀態（modal／展開後）
+    const tAudit = Date.now();
     const audit = WITH_AUDIT ? await shots.runAudit(cdp, sessionId) : null;
+    const auditMs = Date.now() - tAudit;
 
     // 凍結動畫：避免截到一半的過場，也省掉持續重繪
     await send('Runtime.evaluate', {
@@ -393,9 +241,13 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     }, sessionId).catch(() => {});
 
     // 動畫已凍結：視口截圖與像素統計都吃同一張 dataURL，不必另外解碼檔案
+    const tShot = Date.now();
     const shotData = await shots.captureViewport(cdp, sessionId);
     writeFileSync(file, Buffer.from(shotData, 'base64'));
+    const shotMs = Date.now() - tShot;
+    const tPixel = Date.now();
     const stats = await shots.samplePixels(cdp, sessionId, shotData);
+    const pixelMs = Date.now() - tPixel;
 
     // 額外幀（長圖／局部）也在凍結狀態下拍，否則會比主幀先抖動
     const extras = [];
@@ -430,18 +282,20 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     }
 
     let domStats = null;
+    const tDom = Date.now();
     if (WITH_DOM) {
       const { result } = await send(
         'Runtime.evaluate',
         {
           expression: `(() => {
             const root = document.getElementById('root');
-            const html = document.documentElement.outerHTML;
+            // 不要序列化整頁 outerHTML：只為了兩個字串檢查，卻要複製幾十萬字元
+            const text = (document.body.innerText || '').trim();
             return JSON.stringify({
               rootLength: root ? root.innerHTML.length : 0,
-              textLength: (document.body.innerText || '').trim().length,
-              hasErrorOverlay: html.includes('vite-error-overlay'),
-              crash: /Cannot read propert|is not a function|is not defined/.test(html),
+              textLength: text.length,
+              hasErrorOverlay: Boolean(document.querySelector('vite-error-overlay')),
+              crash: /Cannot read propert|is not a function|is not defined/.test(text),
             });
           })()`,
           returnByValue: true,
@@ -450,8 +304,13 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
       );
       domStats = JSON.parse(result.value);
     }
+    const domMs = Date.now() - tDom;
     // shotData 只給 baseline 與 diff 用，不進 report（否則 19 幀會讓 JSON 多出好幾 MB）
-    return { domStats, audit, stats, extras, shotData, maskRects, settleMs, events: [...worker.events] };
+    return {
+      domStats, audit, stats, extras, shotData, maskRects, settleMs, events: [...worker.events],
+      // 分階段耗時：沒有分解就只能猜哪裡慢，優化前後也無法驗證
+      timing: { switchMs, settleMs, fontsMs, auditMs, shotMs, pixelMs, domMs, totalMs: Date.now() - sceneStart },
+    };
   } catch (error) {
     // 單一場景失敗不拖垮整條 lane；原因一定要留下，否則 report 只有 FAIL，查不出為什麼
     return { error: String(error?.message ?? error), events: [...worker.events] };
@@ -548,8 +407,8 @@ ${sections}`;
 }
 
 /** 讀 PNG 或 JPEG 的實際像素尺寸（截圖格式可能是 jpeg，不能用 PNG 的固定偏移） */
-function imageSize(file) {
-  const buf = readFileSync(file);
+function imageSize(buf) {
+  if (!buf) return null;
   if (buf[0] === 0x89 && buf[1] === 0x50) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
   if (buf[0] === 0xff && buf[1] === 0xd8) {
     let i = 2;
@@ -634,15 +493,21 @@ try {
   const shotsStart = Date.now();
 
   // 分 lane：一條 lane 一個分頁，第一張冷啟（約 4 秒），其餘用 hash 切場景（約 0.5 秒）
-  const lanes = Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, () => []);
-  jobs.forEach((job, i) => lanes[i % lanes.length].push(job));
+  // 動態佇列而不是靜態輪詢：靜態分配會把「冷啟 + 兩個慢場景」壓在同一條 lane，
+  // 其他 lane 提前收工，尾巴就拖住整輪。重的場景先跑，慢幀才不會留到最後。
+  const HEAVY_SCENES = new Set(['game', 'encyclopedia', 'shop', 'talentTree', 'achievements', 'mapEditor', 'modEditor']);
+  const queue = [...jobs].sort((a, b) => Number(HEAVY_SCENES.has(b.scene)) - Number(HEAVY_SCENES.has(a.scene)));
+  const takeJob = () => queue.shift();
+  const laneCount = Math.min(CONCURRENCY, jobs.length);
 
   const collected = [];
   await Promise.all(
-    lanes.map(async (lane) => {
+    Array.from({ length: laneCount }, async () => {
       const worker = await openWorker(cdp);
       try {
-        for (const { scene, size } of lane) {
+        let job;
+        while ((job = takeJob())) {
+          const { scene, size } = job;
           const file = path.join(OUT_DIR, `${scene}-${size.key}.${EXT}`);
           let frame = (await captureScene(cdp, baseUrl, worker, scene, size, file)) ?? {};
           // React.lazy 的 chunk 偶爾會慢過 settle 上限，重試一次比直接判 FAIL 合理
@@ -651,7 +516,7 @@ try {
             await sleep(600);
             frame = (await captureScene(cdp, baseUrl, worker, scene, size, file)) ?? {};
           }
-          const { domStats: dom = null, audit = null, stats = null, extras = [], shotData = '', maskRects = [], settleMs = 0, events = [], error = '' } = frame;
+          const { domStats: dom = null, audit = null, stats = null, extras = [], shotData = '', maskRects = [], settleMs = 0, timing = null, events = [], error = '' } = frame;
 
           // 外部服務（音樂 API、CDN）掛掉不影響本頁版面，算警告不算失敗；
           // 只有本站資源與 console error 才是硬失敗
@@ -690,8 +555,10 @@ try {
             : null;
           const diffOk = !DIFF_BASELINE || !baselineDataUrl || !diff?.stats || diff.stats.diffPercent <= DIFF_LIMIT_PERCENT;
 
-          const img = existsSync(file) ? imageSize(file) : null;
-          const bytes = img ? readFileSync(file).length : 0;
+          // 一次讀檔同時拿尺寸與位元組：原本 readFileSync 兩次，每幀多一次整檔 IO
+          const fileBuf = existsSync(file) ? readFileSync(file) : null;
+          const img = imageSize(fileBuf);
+          const bytes = fileBuf ? fileBuf.length : 0;
           // dpr=2 時圖是 CSS 尺寸的兩倍，尺寸比對要按比例放大，否則整排誤判 FAIL
           const checks = {
             screenshot: Boolean(img),
@@ -740,6 +607,7 @@ try {
             warnings,
             stats,
             settleMs,
+            timing,
             audit,
             extras,
             events,
@@ -749,6 +617,8 @@ try {
           });
         }
       } finally {
+        // target 關掉後 handler 仍被 persistent Map 引用：不註銷就是每輪洩漏一組監聽
+        worker.cleanup?.();
         await cdp.send('Target.closeTarget', { targetId: worker.targetId }).catch(() => {});
       }
     }),
@@ -780,6 +650,15 @@ try {
         }
       : null,
   }));
+  // 每幀平均分解：優化前後要能對照單一階段，而不是只有總秒數
+  const frameAvg = (key) => {
+    const vals = results.map((r) => r.timing?.[key]).filter((v) => typeof v === 'number');
+    return vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)) : 0;
+  };
+  const perFrame = {
+    switchMs: frameAvg('switchMs'), settleMs: frameAvg('settleMs'), fontsMs: frameAvg('fontsMs'),
+    auditMs: frameAvg('auditMs'), shotMs: frameAvg('shotMs'), pixelMs: frameAvg('pixelMs'), domMs: frameAvg('domMs'),
+  };
   const warnTotals = results.reduce((acc, r) => {
     for (const w of r.warnings) acc[w.kind] = (acc[w.kind] ?? 0) + w.count;
     return acc;
@@ -797,7 +676,7 @@ try {
         fullPage: FULL_PAGE,
         clip: CLIP_SELECTOR,
         strict: STRICT,
-        timing: { serverMs, shotsMs, totalSeconds: Number(elapsed) },
+        timing: { serverMs, shotsMs, totalSeconds: Number(elapsed), perFrameAvgMs: perFrame },
         summary: { total: results.length, passed, failed: results.length - passed, warnings: warnTotals },
         results: reportResults,
       },
@@ -859,6 +738,7 @@ ${rows}`,
   );
 
   log(`${passed}/${results.length} 通過 · 總 ${elapsed}s（server ${(serverMs / 1000).toFixed(1)}s + 截圖 ${(shotsMs / 1000).toFixed(1)}s）`);
+  log(`每幀平均（ms）：switch ${perFrame.switchMs}｜settle ${perFrame.settleMs}｜fonts ${perFrame.fontsMs}｜audit ${perFrame.auditMs}｜shot ${perFrame.shotMs}｜pixel ${perFrame.pixelMs}｜dom ${perFrame.domMs}`);
   log(`對照表：${path.relative(ROOT, path.join(OUT_DIR, 'index.html'))}`);
 
   if (cdp) {
