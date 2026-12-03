@@ -21,6 +21,8 @@ const effect = (type: string): StatusEffect => ({
 
 const makeCtx = () => {
   const counters = { beginPath: 0, arc: 0, stroke: 0, setLineDash: 0 };
+  /** 依序記下每次 strokeStyle 設定，用來驗「墨邊先於彩邊」 */
+  const strokeStyles: string[] = [];
   const ctx = new Proxy(
     {},
     {
@@ -29,14 +31,19 @@ const makeCtx = () => {
         if (name in counters) return () => { counters[name as keyof typeof counters] += 1; };
         return () => {};
       },
-      set: () => true,
+      set: (_t, prop, value) => {
+        if (String(prop) === 'strokeStyle') strokeStyles.push(String(value));
+        return true;
+      },
     },
   );
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, counters };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, counters, strokeStyles };
 };
 
+const RING_INK = '#2e2440';
+
 describe('狀態環合批', () => {
-  it('同色同虛線的環只 stroke 一次，但每個環仍各有一個 arc', () => {
+  it('同色同虛線的環每趟只 stroke 一次（墨邊＋彩邊共兩趟），但每個環仍各有一個 arc', () => {
     const { ctx, counters } = makeCtx();
     const batch = createStatusRingBatch();
 
@@ -49,9 +56,22 @@ describe('狀態環合批', () => {
     expect(batch.ringCount).toBe(3);
     batch.flush(ctx);
 
-    expect(counters.stroke).toBe(1);
-    expect(counters.arc).toBe(3);
-    expect(counters.beginPath).toBe(1);
+    // 一趟墨邊 + 一趟彩邊；每趟各自建一次 path、各畫三個 arc
+    expect(counters.stroke).toBe(2);
+    expect(counters.arc).toBe(6);
+    expect(counters.beginPath).toBe(2);
+  });
+
+  it('墨邊整批先畫完，彩邊才開始（否則相鄰環的墨邊會蓋掉別人的顏色）', () => {
+    const { ctx, strokeStyles } = makeCtx();
+    const batch = createStatusRingBatch();
+
+    batch.add(makeEnemy({ id: 'a', effects: [effect('poison')] }), 1, 1, 8, 1000);
+    batch.add(makeEnemy({ id: 'b', effects: [effect('burn')] }), 2, 2, 8, 1000);
+
+    batch.flush(ctx);
+
+    expect(strokeStyles).toEqual([RING_INK, RING_INK, '#96ff32', '#fb923c']);
   });
 
   it('不同顏色分成不同群組，各自一次 stroke', () => {
@@ -64,8 +84,9 @@ describe('狀態環合批', () => {
 
     batch.flush(ctx);
 
-    expect(counters.stroke).toBe(3);
-    expect(counters.arc).toBe(3);
+    // 3 組 × 2 趟
+    expect(counters.stroke).toBe(6);
+    expect(counters.arc).toBe(6);
   });
 
   it('同一隻敵人多個狀態 → 多個環，但同色群組仍合併', () => {
@@ -101,7 +122,7 @@ describe('狀態環合批', () => {
     batch.add(makeEnemy({ id: 'blown', effects: [], isDisplaced: true }), 0, 0, 8, 1000);
     batch.flush(ctx);
 
-    expect(counters.stroke).toBe(1);
+    expect(counters.stroke).toBe(2);
   });
 });
 
