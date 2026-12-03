@@ -14,6 +14,15 @@ import type { StatusEffect } from '@/types/game';
  *
  * 視覺上唯一的差別：環改成在「所有敵人本體畫完之後」統一描繪，
  * 因此重疊時環會壓在敵人身軀之上（環很細且半透明，密集場景幾乎看不出來）。
+ *
+ * 2026-11-27：補上貼紙墨邊（與塔、敵人、特效同一套語言）。
+ * 墨邊與彩邊分「兩趟」描繪，不是同一群組連續描兩次——slow(offset 3) 與
+ * frostbite(offset 4) 只差 1px，逐組描會讓後一組的墨邊蓋掉前一組的彩邊。
+ * 效能代價：stroke 次數變兩倍，路徑指令（moveTo／arc）也變兩倍，
+ * 但兩者都仍是「環數 × 常數」，與敵人數量成正比，且沒有逐環 save/restore。
+ *
+ * 同時修掉一個既有缺陷：每個圓弧前少了 `moveTo`，arc() 會從上一個圓弧的終點
+ * 拉一條直線過來，同一狀態的多隻敵人之間因此被連成一條細線（越密集越明顯）。
  */
 
 interface RingGroup {
@@ -70,6 +79,11 @@ const RING_SPECS: RingSpec[] = [
 
 const DISPLACED_RING = { color: 'rgba(168, 216, 234, 0.6)', width: 1, dash: [4, 4] as number[] };
 
+/** 與介面一致的墨色（塔、敵人、彈體、死亡特效共用）。 */
+const RING_INK = '#2e2440';
+/** 墨邊比彩邊寬出的量：兩側各 1.1px，小尺寸下仍看得出邊界。 */
+const RING_INK_EXTRA = 2.2;
+
 export const createStatusRingBatch = (): StatusRingBatch => {
   const groups = new Map<string, RingGroup>();
   let ringCount = 0;
@@ -87,6 +101,32 @@ export const createStatusRingBatch = (): StatusRingBatch => {
   const pushRing = (group: RingGroup, x: number, y: number, radius: number) => {
     group.circles.push(x, y, radius);
     ringCount += 1;
+  };
+
+  /** 一趟描繪：ink=true 畫墨邊（加寬），false 畫彩邊。每組的圓弧只在該趟建一次。 */
+  const paintPass = (ctx: CanvasRenderingContext2D, ink: boolean) => {
+    for (const group of groups.values()) {
+      const circles = group.circles;
+      if (circles.length === 0) continue;
+
+      if (group.alpha !== 1) ctx.globalAlpha = group.alpha;
+      if (group.dash) ctx.setLineDash(group.dash);
+      ctx.strokeStyle = ink ? RING_INK : group.color;
+      ctx.lineWidth = ink ? group.width + RING_INK_EXTRA : group.width;
+
+      ctx.beginPath();
+      for (let i = 0; i < circles.length; i += 3) {
+        // 必須先 moveTo 到圓弧起點：arc() 在非空路徑上會從目前點拉一條直線過來，
+        // 少了這行，同一個狀態的多隻敵人之間會被連成一條橫跨戰場的細線。
+        ctx.moveTo(circles[i] + circles[i + 2], circles[i + 1]);
+        ctx.arc(circles[i], circles[i + 1], circles[i + 2], 0, Math.PI * 2);
+      }
+      ctx.stroke();
+    }
+
+    // flush 外部沒有包 save/restore，收乾淨以免影響後續繪製。
+    if (ctx.globalAlpha !== 1) ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
   };
 
   return {
@@ -122,24 +162,9 @@ export const createStatusRingBatch = (): StatusRingBatch => {
     },
 
     flush(ctx) {
-      for (const group of groups.values()) {
-        if (group.circles.length === 0) continue;
-
-        if (group.alpha !== 1) ctx.globalAlpha = group.alpha;
-        if (group.dash) ctx.setLineDash(group.dash);
-        ctx.strokeStyle = group.color;
-        ctx.lineWidth = group.width;
-
-        ctx.beginPath();
-        const c = group.circles;
-        for (let i = 0; i < c.length; i += 3) {
-          ctx.arc(c[i], c[i + 1], c[i + 2], 0, Math.PI * 2);
-        }
-        ctx.stroke();
-
-        if (group.dash) ctx.setLineDash([]);
-        if (group.alpha !== 1) ctx.globalAlpha = 1;
-      }
+      // 兩趟：先整批墨邊、再整批彩邊，避免相鄰環的墨邊蓋掉別人的顏色。
+      paintPass(ctx, true);
+      paintPass(ctx, false);
 
       groups.clear();
       ringCount = 0;
