@@ -1,5 +1,11 @@
 import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { drawTowerModel } from '@/components/game/TowerModels';
+import {
+  PREVIEW_FRAME,
+  PREVIEW_TILE,
+  PREVIEW_TOWER_RADIUS,
+  createPreviewTransform,
+} from './previewFrame';
 import { TOWER_DATA } from '@/data/gameData';
 
 // 塔 Canvas 預覽元件 - 只需傳 towerId 即可自動取得顏色等參數
@@ -47,30 +53,22 @@ const TowerPreview = ({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = size;
-    const h = size;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
+    // 畫幅、本體半徑與內部解析度由 previewFrame 統一（塔與敵人共用同一組常數）：
+    // 內容外緣固定佔畫幅 25%，尺寸小於 132 時超取樣，縮圖仍有完整墨線。
+    const frame = createPreviewTransform(size, window.devicePixelRatio || 1);
+    canvas.width = frame.backing;
+    canvas.height = frame.backing;
 
-    // 設計：
-    // - GAME_TILE：對應遊戲中典型 tile 大小，用於計算 radius 與 tileSize，
-    //   讓砲管厚度、裝飾邊框、皮膚光暈等與遊戲視覺完全一致。
-    // - DRAW_AREA：內部繪製畫布尺寸，比 GAME_TILE 多一圈邊距，
-    //   132 的畫幅讓新狙擊長軌在轉滿一圈時仍有留白，外層元件尺寸維持不變。
-    const GAME_TILE = 72;
-    const DRAW_AREA = 132;
-    const renderScale = (w / DRAW_AREA) * dpr;
-    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
-    ctx.clearRect(0, 0, DRAW_AREA, DRAW_AREA);
+    ctx.setTransform(frame.scale, 0, 0, frame.scale, 0, 0);
+    ctx.clearRect(0, 0, PREVIEW_FRAME, PREVIEW_FRAME);
 
-    const cx = DRAW_AREA / 2;
-    const cy = DRAW_AREA / 2;
-    const radius = GAME_TILE * 0.35;
+    const cx = frame.cx;
+    const cy = frame.cy;
+    const radius = PREVIEW_TOWER_RADIUS;
 
     if (showRange && rangeRadius > 0) {
-      const rangeInternal = rangeRadius / (w / DRAW_AREA);
-      const maxRange = DRAW_AREA / 2 - 2;
+      const rangeInternal = rangeRadius / (frame.css / PREVIEW_FRAME);
+      const maxRange = PREVIEW_FRAME / 2 - 2;
       ctx.beginPath();
       ctx.arc(cx, cy, Math.min(rangeInternal, maxRange), 0, Math.PI * 2);
       ctx.fillStyle = color + '15';
@@ -88,7 +86,7 @@ const TowerPreview = ({
       color, highlight: highlightColor,
       level: levelRef.current,
       recoil: recoilRef.current,
-      tileSize: GAME_TILE,
+      tileSize: PREVIEW_TILE,
     }, skinModelSetId);
   }, [towerId, color, highlightColor, size, showRange, rangeRadius, skinModelSetId]);
 
