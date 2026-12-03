@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { drawEnemyModel } from '@/utils/enemyRenderer';
+import { PREVIEW_ENEMY_RADIUS, PREVIEW_FRAME, createPreviewTransform } from './previewFrame';
 import { getEnemyData } from '@/store/gameStoreUtils';
 
 /**
@@ -29,17 +30,15 @@ const EnemyPreview = ({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, size, size);
+    // 與塔預覽共用同一組畫幅常數：內容外緣一致、小尺寸超取樣（見 previewFrame）。
+    const frame = createPreviewTransform(size, window.devicePixelRatio || 1);
+    canvas.width = frame.backing;
+    canvas.height = frame.backing;
 
-    const cx = size / 2;
-    const cy = size / 2;
-    const radius = size * 0.32;
+    ctx.setTransform(frame.scale, 0, 0, frame.scale, 0, 0);
+    ctx.clearRect(0, 0, PREVIEW_FRAME, PREVIEW_FRAME);
 
-    drawEnemyModel(ctx, cx, cy, radius, enemyId, color, timeRef.current);
+    drawEnemyModel(ctx, frame.cx, frame.cy, PREVIEW_ENEMY_RADIUS, enemyId, color, timeRef.current);
   }, [enemyId, color, size]);
 
   useEffect(() => {
