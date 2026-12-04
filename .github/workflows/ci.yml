@@ -127,6 +127,10 @@ jobs:
       - name: 語言鍵對齊（10 個語言檔，嚴格模式）
         run: npm run i18n:check
 
+      - name: Tauri npm／Rust 版本對齊
+        # tauri build 會做同樣檢查，這裡先擋下來，免得每次都要打 tag 才發現。
+        run: node scripts/ci/check-tauri-version-sync.mjs
+
       - name: "技術債棘輪（as any／: any／eslint-disable 只准降）"
         run: node scripts/ci/guards.mjs --debt
 

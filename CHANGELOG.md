@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0012] - 2026-12-04
+### release 不再改 lock
+
+- `Cargo.lock` 已回填對齊版本（`tauri` 2.12.7 ↔ `@tauri-apps/api` 2.12.x、`plugin-process` 2.4.0）。
+- `release.yml` 移除 `cargo update`：同一個 tag 現在產出同一份依賴，可複現。
+- 新增 `scripts/ci/check-tauri-version-sync.mjs` 並接進 CI 靜態檢查，npm 與 crate 的 minor 不一致就紅。
+
 ## [dev-0011] - 2026-12-04
 ### 匯出對齊後的 Cargo.lock
 
