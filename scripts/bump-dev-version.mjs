@@ -15,7 +15,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
-const write = (p, s) => writeFileSync(join(root, p), s, 'utf8');
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const touched = [];
+const write = (p, s) => {
+  touched.push(p);
+  if (!dryRun) writeFileSync(join(root, p), s, 'utf8');
+};
 
 const pkgRaw = read('package.json');
 const current = JSON.parse(pkgRaw).version;
@@ -29,7 +35,7 @@ const nextNum = Number(match[1]) + 1;
 // semver 的數字識別碼不得有前導零（0.0.0-dev.0004 會被 Cargo/Tauri 拒絕），顯示層才補零
 const nextFull = `0.0.0-dev.${nextNum}`;
 const nextDisplay = `dev-${String(nextNum).padStart(4, '0')}`;
-const note = process.argv.slice(2).join(' ').trim() || '變更';
+const note = args.filter((a) => a !== '--dry-run').join(' ').trim() || '變更';
 
 // 1) package.json
 write('package.json', pkgRaw.replace(`"version": "${current}"`, `"version": "${nextFull}"`));
@@ -65,7 +71,14 @@ write('CHANGELOG.md', heading.test(changelog)
   ? changelog.replace(heading, `$1${section}`)
   : `${section}${changelog}`);
 
-console.log(`✅ ${current} → ${nextFull}（顯示 ${nextDisplay}）`);
-console.log('   已同步：package.json / package-lock.json / tauri.conf.json / Cargo.toml / Cargo.lock / CHANGELOG.md');
+if (dryRun) {
+  console.log(`🔎 dry-run：${current} → ${nextFull}（顯示 ${nextDisplay}），沒有寫入任何檔案`);
+} else {
+  console.log(`✅ ${current} → ${nextFull}（顯示 ${nextDisplay}）`);
+}
+console.log(`   受影響：${touched.join('、')}`);
 console.log('   自動跟隨：APP_VERSION（推導）、測試斷言');
-console.log('   下一步：補 CHANGELOG 那一段的條目，然後 commit + push');
+if (!dryRun) {
+  console.log(`   提交：git add ${touched.join(' ')}`);
+  console.log('   下一步：補 CHANGELOG 那一段的條目，然後 commit + push');
+}
