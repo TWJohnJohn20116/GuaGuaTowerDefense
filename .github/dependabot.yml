@@ -4,7 +4,7 @@
 #   1. minor + patch 合成「一個」PR（groups），避免每週十幾個 PR 洗版；
 #      major 各自開一個，因為 breaking change 一定要人看過。
 #   2. 一律不 auto-merge。依賴升級會動到 package.json / lock，
-#      屬於 §13.7 的高風險改動——必須等 CI 綠，而且本機要重跑 npm run check。
+#      屬於 §13.7 的高風險改動——必須等 CI 綠；本機不得編譯／測試（§13.9），結論只看 CI。
 #   3. Node 版本必須與 package-lock.json 的產生環境一致（目前 Node 24 = npm 11）。
 #      用 npm 10 重生 lock 會讓 npm ci 判定「Missing: esbuild@0.28.2」，這件事踩過。
 #   4. 排程排在週一上午，讓一週有時間處理；同時上限 3 個 PR，避免積一堆紅燈。
