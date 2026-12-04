@@ -17,11 +17,12 @@ import type { EnemyType, TowerType, StatusEffectType } from '@/types/game';
 import { useTranslation } from '@/i18n';
 import { getPlayerSkillName, getPlayerSkillDesc, getPlayerSkillSearchText } from '@/i18n/playerSkillLabels';
 import { SceneShell } from '@/components/ui/SceneShell';
+import { SearchField } from '@/components/ui/SearchField';
 import { isEncyclopediaTypingTarget, resolveEncyclopediaEscape } from '@/data/encyclopediaEscape';
 import {
-  BooksIcon, StarIcon, SearchIcon, CrossIcon,
+  BooksIcon, StarIcon, CrossIcon,
 } from '@/components/ui/Icons';
-import { Btn, Chip, Deck, Empty, IconBtn, Input, Rail, TopBar } from '@/components/hl';
+import { Btn, Chip, Deck, Empty, IconBtn, Rail, TopBar } from '@/components/hl';
 import { playUiHover } from '@/services/audioService';
 
 // 匯入拆分的型別與常數
@@ -362,7 +363,14 @@ export default function Encyclopedia() {
           meta={t.encyclopedia.subtitle}
           glyph={<BooksIcon className="h-4 w-4" />}
           back={{ onClick: goBackScene }}
-          right={<SearchBox value={searchTerm} onChange={setSearchTerm} />}
+          right={
+            <SearchField
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder={t.encyclopedia.searchPlaceholder}
+              clearLabel={t.encyclopedia.clearFilter}
+            />
+          }
         />
 
         <div className="flex min-h-0 flex-1">
@@ -750,26 +758,4 @@ function CardStat({
   );
 }
 
-function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex w-44 items-center gap-2 border border-[var(--arc-line-strong)] bg-[var(--arc-void-2)] pl-2.5 sm:w-60">
-      <SearchIcon className="h-3.5 w-3.5 shrink-0 text-[var(--arc-ink-3)]" />
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={t.encyclopedia.searchPlaceholder}
-        className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 font-mono text-[11.5px] placeholder:text-[var(--arc-ink-4)] focus:border-0"
-      />
-      {value.length > 0 && (
-        <IconBtn
-          label={t.encyclopedia.clearFilter}
-          onClick={() => onChange('')}
-          className="pr-2 text-[var(--arc-ink-4)] transition-colors hover:text-[var(--arc-ink-2)]"
-        >
-          <CrossIcon className="h-3.5 w-3.5" />
-        </IconBtn>
-      )}
-    </div>
-  );
-}
+
