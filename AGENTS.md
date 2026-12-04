@@ -16,7 +16,7 @@
 3. 動手前先確認起點狀態：`gh run list --workflow ci.yml --limit 3` 看 `main` 最近一次是不是 success。**不要**在本機跑 `npm run check`（§13.9 禁止）。
 4. 改完 push，讓 CI 驗（§7 的完成定義以 CI 結果為準）；**本機不編譯、不建置、不跑測試**（§13.9）。
 5. 只讀不確定的地方：`架構圖.html`（現況）> 程式碼 > `docs/`（多為歷史設計稿）。
-6. **每次改檔就 commit，而且預設一檔一 commit**：粒度切到「單獨 `git revert` 不會壞」為止，拆得越細越好（規則見 §12）。不要自行 `git init`、不要 `git push --force`，也**不要**新增 npm 依賴（先問）。
+6. **每次改檔就 commit，commit 完立刻 push**：粒度切到「單獨 `git revert` 不會壞」為止，拆得越細越好（規則見 §12）。**不要保留本地未推送的 commit**——遠端是唯一備份。不要自行 `git init`、不要 `git push --force`，也**不要**新增 npm 依賴（先問）。
 
 ---
 
@@ -405,7 +405,7 @@ commit message、PR、回報、issue 一律引用 TD 編號（例：`fix(types):
 - 一次只做一件任務；不要「順手」重構相鄰檔案。
 - 用最小差異編輯（`edit`），不要整檔重寫；**嚴禁用腳本改檔**（見 §4.7）。
 - 不確定需求時**問一個具體問題**，不要用猜的做大範圍改動。
-- commit／push 依 §12 的節奏（改完就 commit、請求結束就 push）；CI／workflow 的改動依 §13。
+- commit／push 依 §12 的節奏（**改完就 commit、commit 完立刻 push**，不要累積在本地）；CI／workflow 的改動依 §13。
 - 不要自行新增 npm 依賴（先問）。
 - 發現新技術債：記錄並回報，不要默默擴大戰線。
 
@@ -544,12 +544,14 @@ git commit -q -m "perf(autobattle): 快取地圖幾何"
 - 技術債一律引用編號（`fix(types): 移除 TD-13 的 7 處多餘 as any`）
 - 同一功能的連續幾則共用 scope，最後一則標題加 `（完成）`，`git log --oneline` 就能看出串連。
 
-### 12.4 push 時機
+### 12.4 push 時機：每次 commit 後立即 push
 
-- 每個使用者請求**結束時**至少 push 一次（遠端是備份）。
-- 一個請求內的多個 commit：全部完成後再一起 `git push`。
+- **一則 commit 完成就 push，不留在本地**（遠端是唯一備份，本機硬碟不算備份）。
+- 不要再「等整個請求做完才一起推」：中間任何一則沒推上去，就等於那段歷史沒有備份。
 - 預設直接推 `main`；只有大型實驗才開 `feat/xxx` 分支。
 - **push 前先看 `git log --stat --oneline -20`**：每則的檔案數應該是 1（標 `(不可分)` 的除外）。不是就回去拆。
+- push 後立刻 `git status -sb`：必須看不到 `ahead N`；`git log origin/main..HEAD` 必須是空的。看到就是漏推。
+- push 失敗（憑證／網路）→ 先修再繼續下一則 commit，**不要累積未推送的歷史**（憑證處理見 §13.5）。
 
 ### 12.5 禁止
 
@@ -565,7 +567,7 @@ git commit -q -m "perf(autobattle): 快取地圖幾何"
 1. `git status` 乾淨——沒有忘了加入的檔案。
 2. `git log --stat --oneline -20`：每則檔案數是 1（`(不可分)` 除外），歷史讀起來能一步步重放。
 3. `git log -p -1` 抽查最長那則，確認裡面真的只講一件事。
-4. 該 push 的已經 push。
+4. **每一則 commit 都已 push**：`git status -sb` 不得出現 `ahead N`，`git log origin/main..HEAD` 必須是空的。
 
 ---
 
