@@ -212,6 +212,18 @@ services → types（只能 import type 或由入口注入）
 
 **還沒做**：token 仍走 `@config` 相容路徑，未搬進 CSS `@theme`（搬遷時要一起處理 `hl-*`／`nordic-*` 色票、`borderRadius`／`boxShadow` 歸零宣告、`mask-edges-x` 等自訂 utility）。
 
+### 4.10 版本號與更新日誌（凍結）
+
+**版本號固定為 `0.1.0`，更新日誌不再累積。**
+
+| 不准 | 說明 |
+|---|---|
+| ❌ 改版本號 | `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json` 一律維持 `0.1.0`。發版不是日常工作。 |
+| ❌ 寫更新日誌 | `CHANGELOG.md` 只保留單一 `0.1.0` 段，作為遊戲內建置資訊入口。不要新增版本段、不要追加條目。 |
+| ❌ 打 tag／發 release | 不要建 `v*` tag、不要跑 `release.yml`。該 workflow 保留給未來真的需要發版時手動觸發。 |
+
+**要留紀錄就寫在別的地方**：改動理由寫 commit message；研究與決策寫 `docs/research/`（§4.8）；不要往 CHANGELOG 塞。
+
 ---
 
 ## 5. 任務 recipe
