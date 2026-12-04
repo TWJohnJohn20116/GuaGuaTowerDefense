@@ -5,7 +5,7 @@
  * 全部用 Chip 與 arc-field，不用彩虹膠囊。
  */
 import { useTranslation } from '@/i18n';
-import { Chip, Input } from '@/components/hl';
+import { Chip, FilterChipGroup, Input } from '@/components/hl';
 import type {
   SkinFilterMode,
   SkinRarityFilter,
@@ -68,22 +68,17 @@ export function SkinToolbar({
   return (
     <div className="shrink-0 border-b border-[var(--cn-line-soft)] bg-[var(--arc-void)] px-4 py-2.5 sm:px-5">
       {tab === 'library' && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {filterOptions.map(({ id, label }) => (
-            <Chip key={id} active={filter === id} onClick={() => onFilterChange(id)}>
-              {label}
-            </Chip>
-          ))}
-        </div>
+        <FilterChipGroup options={filterOptions} value={filter} onChange={onFilterChange} />
       )}
 
       {tab !== 'sets' && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {RARITY_OPTIONS.map((id) => (
-            <Chip key={id} active={rarityFilter === id} onClick={() => onRarityFilterChange(id)}>
-              {s[RARITY_KEYS[id]]}
-            </Chip>
-          ))}
+          <FilterChipGroup
+            className="contents"
+            options={RARITY_OPTIONS.map((id) => ({ id, label: s[RARITY_KEYS[id]] }))}
+            value={rarityFilter}
+            onChange={onRarityFilterChange}
+          />
           <span className="mx-1 h-4 w-px bg-[var(--arc-line)]" />
           {SORT_OPTIONS.map((id) => (
             <Chip key={id} active={sort === id} onClick={() => onSortChange(id)}>
