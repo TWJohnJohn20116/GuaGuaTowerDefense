@@ -112,7 +112,7 @@ export default function Changelog() {
                   <span className="arc-label">{t.changelog.noResults}</span>
                 </div>
               ) : listSections.length === 0 && !isSearching ? (
-                <p className="py-4 text-center arc-label">僅有目前版本</p>
+                <p className="py-4 text-center arc-label">{t.changelog.onlyCurrentVersion}</p>
               ) : (
                 listSections.map((section, index) => (
                   <ChangelogVersionCard
