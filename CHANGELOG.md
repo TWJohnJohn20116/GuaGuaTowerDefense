@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0003] - 2026-12-04
+### 修復發版流程並開放打 tag
+
+- `release.yml` 的 Node 由 20 改 24，與 CI 一致，避免 `npm ci` 因 lock 版本不符而紅。
+- 關閉 `createUpdaterArtifacts`：repo 沒有 `TAURI_SIGNING_PRIVATE_KEY`，簽名會讓 release 直接失敗。
+- `releaseBody` 改回引用 CHANGELOG；tag 格式定為 `v<package.json 的 version>`。
+
 ## [dev-0002] - 2026-12-04
 ### 版本號收斂為單一真相源
 
