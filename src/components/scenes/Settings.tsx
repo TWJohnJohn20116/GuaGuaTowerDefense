@@ -17,11 +17,12 @@ import { DEFAULT_KEY_BINDINGS } from '@/store/gameStoreUtils';
 import type { KeyAction } from '@/types/game';
 import { useTranslation } from '@/i18n';
 import { SceneShell } from '@/components/ui/SceneShell';
-import { Btn, Empty, IconBtn, Input, Rail, TopBar } from '@/components/hl';
+import { SearchField } from '@/components/ui/SearchField';
+import { Btn, Empty, Rail, TopBar } from '@/components/hl';
 import {
-  GearIcon, SpeakerIcon, GamepadIcon, SparklesIcon, SearchIcon, MonitorIcon,
+  GearIcon, SpeakerIcon, GamepadIcon, SparklesIcon, MonitorIcon,
   PauseIcon, PointerIcon, LightningIcon, WaveIcon, CoinIcon,
-  UpArrowIcon, RefreshIcon, CheckIcon, CrossIcon, WarningIcon, PaletteIcon,
+  UpArrowIcon, RefreshIcon, CheckIcon, WarningIcon, PaletteIcon,
 } from '@/components/ui/Icons';
 import { isSettingsTypingTarget, resolveSettingsEscape } from '@/data/settingsBack';
 import { shouldApplyQuickPlaceDefaultSync } from '@/data/quickPlaceSync';
@@ -120,7 +121,15 @@ export default function Settings() {
           meta={t.settings.subtitle}
           glyph={<GearIcon className="h-4 w-4" />}
           back={{ onClick: leaveSettings }}
-          right={<SearchBox value={search} onChange={setSearch} />}
+          right={
+            <SearchField
+              variant="candy"
+              value={search}
+              onChange={setSearch}
+              placeholder={t.settings.searchPlaceholder}
+              clearLabel={t.settings.clearSearch}
+            />
+          }
         />
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
@@ -328,30 +337,7 @@ function ResetAllPanel() {
 // 搜尋框（頂列右側）
 // ============================================================
 
-function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex w-24 items-center gap-2 rounded-full border-[3px] border-[var(--cn-line-soft)] bg-[var(--cn-card)] pl-3 sm:w-44 lg:w-64">
-      <SearchIcon className="h-3.5 w-3.5 shrink-0 text-[var(--cn-ink-3)]" />
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={t.settings.searchPlaceholder}
-        aria-label={t.settings.searchPlaceholder}
-        className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-[12px] font-semibold placeholder:text-[var(--cn-ink-4)] focus:border-0"
-      />
-      {value.length > 0 && (
-        <IconBtn
-          label={t.settings.clearSearch}
-          onClick={() => onChange('')}
-          className="pr-2.5 text-[var(--cn-ink-4)] transition-colors hover:text-[var(--cn-ink-2)]"
-        >
-          <CrossIcon className="h-3.5 w-3.5" />
-        </IconBtn>
-      )}
-    </div>
-  );
-}
+
 
 // ============================================================
 // 搜尋無結果提示
