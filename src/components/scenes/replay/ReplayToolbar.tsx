@@ -3,7 +3,7 @@
  * 版面：Console 主區上緣的一條結構線，不用卡片。
  */
 import { useTranslation } from '@/i18n';
-import { Chip, Input, Meter, Num } from '@/components/hl';
+import { Chip, FilterChipGroup, Input, Meter, Num } from '@/components/hl';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 
 export type ReplayTab = 'library' | 'favorites';
@@ -69,11 +69,7 @@ export function ReplayToolbar({
         <span className="mx-1 h-4 w-px bg-[var(--arc-line)]" />
 
         {tab === 'library' ? (
-          filterOptions.map(({ id, label }) => (
-            <Chip key={id} active={filter === id} onClick={() => onFilterChange(id)}>
-              {label}
-            </Chip>
-          ))
+          <FilterChipGroup className="contents" options={filterOptions} value={filter} onChange={onFilterChange} />
         ) : (
           <span className="arc-micro">{s.favoritesHint.replace('{count}', String(favoriteCount))}</span>
         )}
