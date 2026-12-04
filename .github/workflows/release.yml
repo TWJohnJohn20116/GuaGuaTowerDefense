@@ -37,6 +37,15 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      # Tauri CLI 要求 npm 包與 Rust crate 的 major/minor 一致；
+      # Cargo.lock 若還鎖著舊版，這裡先把它解到 Cargo.toml 約束內的最新版。
+      - name: 對齊 Tauri crate 版本
+        working-directory: src-tauri
+        run: |
+          cargo update -p tauri
+          cargo update -p tauri-plugin-shell
+          cargo update -p tauri-plugin-updater
+
       - name: Build & release (Tauri)
         uses: tauri-apps/tauri-action@v1
         env:

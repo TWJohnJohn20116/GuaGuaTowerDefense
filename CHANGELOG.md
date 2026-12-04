@@ -1,5 +1,11 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0007] - 2026-12-04
+### release 前對齊 Cargo.lock 的 Tauri 版本
+
+- `Cargo.toml` 的約束改了，但 `Cargo.lock` 仍鎖著舊版；Tauri CLI 讀的是 lock 解析後的版本，所以照樣判不匹配。
+- `release.yml` 在 build 前加 `cargo update -p tauri`／`-p tauri-plugin-shell`／`-p tauri-plugin-updater`，把 lock 解到約束內的最新版。
+
 ## [dev-0006] - 2026-12-04
 ### 對齊 Tauri npm 與 Rust 版本
 
