@@ -39,7 +39,10 @@ export default function Loading({ message, progress }: LoadingProps) {
   }, [showTips, tips.length]);
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#0b0e14] px-6 font-sans">
+    <div
+      data-scene-loading="true"
+      className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#0b0e14] px-6 font-sans"
+    >
       {/* 背景同心圓：純裝飾，撐住畫面重心 */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <span className="h-[520px] w-[520px] rounded-full border border-white/[0.06]" />
