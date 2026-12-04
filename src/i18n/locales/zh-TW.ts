@@ -4602,6 +4602,7 @@ export const zhTW = {
     tabEnemies: '敵人',
     tabMaps: '地圖',
     tabScripts: '腳本',
+    noMatchingApi: '沒有符合的 API',
     newScript: '新腳本',
     customScript: '自訂腳本',
     scriptGlobalSwitch: '腳本執行（全域）',
