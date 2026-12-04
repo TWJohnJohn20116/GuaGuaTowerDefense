@@ -217,6 +217,9 @@ export async function openWorker(cdp) {
   await send('Runtime.enable', {}, sessionId);
   await send('Log.enable', {}, sessionId);
   await send('Network.enable', {}, sessionId);
+  // headless 會把「沒有焦點的分頁」當背景頁：rAF 被壓到 1s+、計時器降頻，
+  // 於是「等兩帧渲染」變成等好幾秒（實測單幀 3.3s）。這兩道是頁面級的正規解法。
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId).catch(() => {});
 
   // 用 CDP 事件取代正則嗅探 innerHTML：正則抓不到 React warning、chunk 404、CSP 拒絕
   const events = [];

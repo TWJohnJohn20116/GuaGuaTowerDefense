@@ -111,17 +111,24 @@ const shots = createShots({ FORMAT, DPR, sleep, pixelEdge: PIXEL_EDGE });
  * 字級與對比度判斷會全部失真（固定 sleep 250ms 擋不住）。
  */
 async function waitFontsAndFrames(cdp, sessionId) {
-  await cdp
+  const res = await cdp
     .send(
       'Runtime.evaluate',
       {
+        // 回傳兩段耗時：fonts.ready（真的等字型）與雙 rAF（等兩帧）。
+        // 分不出來就不知道該修哪一段——先前整段 3.3s 全被當成「字型慢」。
         expression:
-          '(async () => { try { await document.fonts.ready; } catch (e) {} await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true; })()',
+          '(async () => { const t0 = performance.now(); try { await document.fonts.ready; } catch (e) {} const t1 = performance.now(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return JSON.stringify({ fontsReadyMs: Math.round(t1 - t0), rafMs: Math.round(performance.now() - t1) }); })()',
         awaitPromise: true,
       },
       sessionId,
     )
-    .catch(() => {});
+    .catch(() => null);
+  try {
+    return res?.result?.value ? JSON.parse(res.result.value) : {};
+  } catch {
+    return {};
+  }
 }
 
 /* --------------------------------------------------------------- helpers */
@@ -215,7 +222,7 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     const settleMs = Date.now() - settleStart;
     await sleep(SETTLE_MS); // 穩定後再留一點時間給字型與動畫
     const tFonts = Date.now();
-    await waitFontsAndFrames(cdp, sessionId); // 字型沒就緒就截圖，字級與對比度判斷會失真
+    const fontDetail = await waitFontsAndFrames(cdp, sessionId); // 字型沒就緒就截圖，字級與對比度判斷會失真
     const fontsMs = Date.now() - tFonts;
 
     // 需要拍「開啟後」的狀態時，先在頁面內執行腳本（例如點開 details、modal）
@@ -309,7 +316,7 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     return {
       domStats, audit, stats, extras, shotData, maskRects, settleMs, events: [...worker.events],
       // 分階段耗時：沒有分解就只能猜哪裡慢，優化前後也無法驗證
-      timing: { switchMs, settleMs, fontsMs, auditMs, shotMs, pixelMs, domMs, totalMs: Date.now() - sceneStart },
+      timing: { switchMs, settleMs, fontsMs, auditMs, shotMs, pixelMs, domMs, totalMs: Date.now() - sceneStart, ...fontDetail },
     };
   } catch (error) {
     // 單一場景失敗不拖垮整條 lane；原因一定要留下，否則 report 只有 FAIL，查不出為什麼
