@@ -5,6 +5,7 @@
  * 兩者字型、行高、內距必须完全一致，否則游標會與文字錯位。
  */
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from '@/i18n';
 import { SCRIPT_TOKEN_CLASS, matchApiEntries, tokenizeScript, wordAtCursor } from './scriptHighlight';
 
 interface ScriptCodeEditorProps {
@@ -21,6 +22,7 @@ interface ScriptCodeEditorProps {
 const SHARED = 'font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-words';
 
 export function ScriptCodeEditor({ value, onChange, placeholder, hint, heightClass = 'h-64', className = '' }: ScriptCodeEditorProps) {
+  const { t } = useTranslation();
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   const preRef = useRef<HTMLPreElement | null>(null);
   const [query, setQuery] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function ScriptCodeEditor({ value, onChange, placeholder, hint, heightCla
       {query !== null && (
         <div className="absolute bottom-9 left-0 z-20 max-h-48 w-[min(460px,100%)] overflow-y-auto border border-[var(--cn-line-mid)] bg-[var(--cn-card)]">
           {matches.length === 0 ? (
-            <div className="px-2 py-1.5 font-mono text-[10px] text-[var(--cn-ink-4)]">沒有符合的 API</div>
+            <div className="px-2 py-1.5 font-mono text-[10px] text-[var(--cn-ink-4)]">{t.modEditorExt.noMatchingApi}</div>
           ) : (
             matches.map((entry) => (
               <button
