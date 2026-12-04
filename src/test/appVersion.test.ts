@@ -3,10 +3,11 @@ import { parseChangelog } from '@/components/changelog';
 import { APP_VERSION } from '@/services/updateService';
 import { version as packageVersion } from '../../package.json';
 
-describe('dev-0001 version line', () => {
-  it('keeps the display version on dev-0001 and build metadata semver-valid', () => {
-    expect(APP_VERSION).toBe('dev-0001');
-    expect(packageVersion).toBe('0.0.0-dev.0001');
+describe('dev version line', () => {
+  it('derives the display version from the semver metadata', () => {
+    const match = /^0\.0\.0-dev\.(\d+)$/.exec(packageVersion);
+    if (!match) throw new Error(`package.json 版本必須是 0.0.0-dev.NNNN，實際是 ${packageVersion}`);
+    expect(APP_VERSION).toBe(`dev-${match[1].padStart(4, '0')}`);
   });
 
   it('parses version sections out of a changelog body', () => {

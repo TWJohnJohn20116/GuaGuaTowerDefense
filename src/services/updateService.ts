@@ -6,8 +6,13 @@
 
 import { isTauri } from '@tauri-apps/api/core';
 import type { Update } from '@tauri-apps/plugin-updater';
+import { version as rawVersion } from '../../package.json';
 
-export const APP_VERSION = 'dev-0001';
+/** 顯示版本：由 package.json 的 `0.0.0-dev.NNNN` 推導成 `dev-NNNN`，不另外寫死 */
+const DEV_VERSION_MATCH = /^0\.0\.0-dev\.(\d+)$/.exec(rawVersion);
+export const APP_VERSION = DEV_VERSION_MATCH
+  ? `dev-${DEV_VERSION_MATCH[1].padStart(4, '0')}`
+  : rawVersion;
 const GITHUB_OWNER = 'TWJohnJohn20116';
 const GITHUB_REPO = 'GuaGuaTowerDefense';
 const GITHUB_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;

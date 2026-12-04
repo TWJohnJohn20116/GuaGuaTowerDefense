@@ -1,6 +1,6 @@
 {
   "name": "guagua-tower-defense",
-  "version": "0.0.0-dev.0001",
+  "version": "0.0.0-dev.0002",
   "description": "瓜瓜塔防 - Tauri + React + TypeScript 版本",
   "type": "module",
   "scripts": {
@@ -20,7 +20,8 @@
     "test:bench": "vitest run --config vitest.bench.config.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "bump:dev": "node scripts/bump-dev-version.mjs"
   },
   "engines": {
     "node": ">=22"

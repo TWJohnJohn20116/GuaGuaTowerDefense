@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * dev 版本遞增：讀 package.json 的 `0.0.0-dev.NNNN`，+1 並同步所有寫死版本的地方。
+ *
+ * 用法：
+ *   npm run bump:dev -- "這次改了什麼"
+ *
+ * 為什麼需要這支：版本號散在 5 個檔案（package.json、package-lock.json 兩處、
+ * Cargo.toml、Cargo.lock 的本包），人工同步漏一處就是 CI 紅。
+ * tauri.conf.json 與 APP_VERSION 已改成自動跟隨，不在此列。
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+const write = (p, s) => writeFileSync(join(root, p), s, 'utf8');
+
+const pkgRaw = read('package.json');
+const current = JSON.parse(pkgRaw).version;
+const match = /^0\.0\.0-dev\.(\d+)$/.exec(current);
+if (!match) {
+  console.error(`package.json 的版本不是 0.0.0-dev.NNNN：${current}`);
+  process.exit(1);
+}
+
+const next = String(Number(match[1]) + 1).padStart(4, '0');
+const nextFull = `0.0.0-dev.${next}`;
+const nextDisplay = `dev-${next}`;
+const note = process.argv.slice(2).join(' ').trim() || '變更';
+
+// 1) package.json
+write('package.json', pkgRaw.replace(`"version": "${current}"`, `"version": "${nextFull}"`));
+
+// 2) package-lock.json（根套件與 packages[""] 兩處）
+const lock = read('package-lock.json');
+write('package-lock.json', lock.split(`"version": "${current}"`).join(`"version": "${nextFull}"`));
+
+// 3) Cargo.toml
+const cargoToml = read('src-tauri/Cargo.toml');
+write('src-tauri/Cargo.toml', cargoToml.replace(`version = "${current}"`, `version = "${nextFull}"`));
+
+// 4) Cargo.lock：只改本包，依賴的 1.2.0 之類不動
+const cargoLock = read('src-tauri/Cargo.lock');
+write(
+  'src-tauri/Cargo.lock',
+  cargoLock.replace(
+    /(name = "guagua-tower-defense"\r?\nversion = ")[^"]+(")/,
+    `$1${nextFull}$2`,
+  ),
+);
+
+// 5) CHANGELOG 頂部插一段
+const changelog = read('CHANGELOG.md');
+const date = new Date().toISOString().slice(0, 10);
+const section = `## [${nextDisplay}] - ${date}\n### ${note}\n\n- \n\n`;
+const heading = /(^# .*\r?\n\r?\n)/;
+write('CHANGELOG.md', heading.test(changelog)
+  ? changelog.replace(heading, `$1${section}`)
+  : `${section}${changelog}`);
+
+console.log(`✅ ${current} → ${nextFull}（顯示 ${nextDisplay}）`);
+console.log('   已同步：package.json / package-lock.json / Cargo.toml / Cargo.lock / CHANGELOG.md');
+console.log('   自動跟隨：tauri.conf.json（引用 ../package.json）、APP_VERSION（推導）、測試斷言');
+console.log('   下一步：補 CHANGELOG 那一段的條目，然後 commit + push');
