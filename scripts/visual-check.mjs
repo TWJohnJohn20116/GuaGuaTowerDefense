@@ -203,21 +203,37 @@ async function captureScene(cdp, baseUrl, worker, scene, size, file) {
     // 固定 sleep 會拍到「載入中」的空畫面（且 DOM 仍非空，程式檢查抓不到）。
     // 改成輪詢 root 的 DOM 長度，連續 3 次不變才視為穩定。
     // 用「可讀文字長度」判斷就緒：載入中的骨架 HTML 很長但幾乎沒有文字
-    const rootLenExpr =
-      'JSON.stringify({ text: (document.body.innerText || "").trim().length, html: document.getElementById("root")?.innerHTML.length ?? 0 })';
+    const rootLenExpr = `JSON.stringify({ text: (document.body.innerText || "").trim().length, html: document.getElementById("root")?.innerHTML.length ?? 0, loading: Boolean(document.querySelector("[data-scene-loading]")), scene: document.documentElement.dataset.scene ?? "", opacity: (() => { const el = document.querySelector("[data-scene-root]"); return el ? Number(getComputedStyle(el).opacity) : 0; })() })`;
     // 穩定耗時本身就是指標：某個場景突然變慢，通常代表它多了重繪或載入了大資源
     const settleStart = Date.now();
     const deadline = settleStart + SETTLE_MAX_MS;
     let lastLen = -1;
     let stable = 0;
+    let stillLoading = true;
+    let mountedScene = '';
     while (Date.now() < deadline) {
       const { result } = await send('Runtime.evaluate', { expression: rootLenExpr, returnByValue: true }, sessionId);
-      const { text: textLen } = JSON.parse(result.value);
+      const parsed = JSON.parse(result.value);
+      const textLen = parsed.text;
+      stillLoading = Boolean(parsed.loading);
+      mountedScene = String(parsed.scene ?? '');
+      // 轉場是交叉淡入：data-scene 早就切了，畫面卻還在混合。
+      // 量實際 opacity，比猜一個固定秒數可靠。
+      const fadeDone = Number(parsed.opacity ?? 0) >= 0.99;
       stable = textLen === lastLen ? stable + 1 : 0;
       lastLen = textLen;
-      // 骨架／載入中也是「穩定」的，所以必須等到畫面上真的出現文字（>120 字）才算就緒
-      if (stable >= 2 && textLen > 120) break;
+      // 三個條件缺一不可：
+      //   1. 文字穩定——避免截到還在長高的版面
+      //   2. 不是載入畫面——載入頁自己就有品牌字＋提示，字數早就超過 120
+      //   3. 場景標記相符——否則量到的是上一個場景的 DOM
+      if (stable >= 2 && textLen > 120 && !stillLoading && mountedScene === scene && fadeDone) break;
       await sleep(SETTLE_POLL_MS);
+    }
+    if (stillLoading) {
+      throw new Error(`停在載入畫面超過 ${SETTLE_MAX_MS}ms：lazy chunk 未掛載（data-scene-loading 仍在）`);
+    }
+    if (mountedScene !== scene) {
+      throw new Error(`場景未掛載：期望 data-scene="${scene}"，實際 "${mountedScene}"`);
     }
     const settleMs = Date.now() - settleStart;
     await sleep(SETTLE_MS); // 穩定後再留一點時間給字型與動畫
