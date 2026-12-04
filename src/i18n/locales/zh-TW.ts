@@ -4108,6 +4108,7 @@ export const zhTW = {
     searchResults: '搜尋結果',
     versions: '個版本',
     noResults: '找不到符合的版本',
+    onlyCurrentVersion: '僅有目前版本',
     futureUpdates: '未來計劃',
     completionRate: '完成率',
   },
@@ -5615,6 +5616,8 @@ export const zhTW = {
     secondsUnit: '秒',
     cleared: '通關',
     failed: '失敗',
+    newUnlocks: '本局新解鎖成就',
+    almostUnlocked: '差一點就解鎖',
   },
 
   campaignEnd: {
