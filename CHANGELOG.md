@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0008] - 2026-12-04
+### 鎖定 Tauri crate 的 minor
+
+- `^2.12` 讓 cargo 解析到 2.13.0，反而離 npm 的 2.12.4 更遠。
+- 四個 Tauri crate 改用 `~` 鎖 minor：`~2.12`／`~2.6`／`~2.14`／`~2.4`，與 npm 包對齊。
+- `plugin-process` 一併處理（2.3.1 → 2.4.x）。
+
 ## [dev-0007] - 2026-12-04
 ### release 前對齊 Cargo.lock 的 Tauri 版本
 
