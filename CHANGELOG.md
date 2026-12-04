@@ -1,5 +1,11 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0006] - 2026-12-04
+### 對齊 Tauri npm 與 Rust 版本
+
+- `tauri` crate 由 `2` 提到 `2.12`、`tauri-plugin-shell` 到 `2.6`、`tauri-plugin-updater` 到 `2.14`，與 npm 包的 minor 對齊。
+- Tauri CLI 要求 npm 與 Rust 的 major/minor 一致，否則 build 直接失敗；這個問題第一次打 tag 才暴露。
+
 ## [dev-0005] - 2026-12-04
 ### 修正 semver 前導零
 
