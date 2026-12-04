@@ -1,8 +1,8 @@
 # AGENTS.md — 瓜瓜塔防（guagua-tower-defense）
 
 > 給 AI coding agent 的工作手冊。**不是**架構文件——需要背景知識時讀 [`架構圖.html`](./架構圖.html)。
-> 版本基準：v1.2.0 · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
-> 程式碼 952 檔 / 164,918 行。**先讀完第 1、2、4 節再動手。**
+> 版本基準：0.1.0（凍結，見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
+> 程式碼 861 檔 / 182,666 行（`src/**/*.ts(x)`）。**先讀完第 1、2、4 節再動手。**
 > **全程必須邊做邊說（§10）＋即時更新任務清單（§11）——只跑工具不出聲＝違規；多步任務一律用 `進度 k/N` 標示。**
 > **本機不得編譯／建置／執行測試，唯一驗證途徑是 GitHub Actions（§13.9）。**
 
@@ -72,7 +72,7 @@
 | `src/test/` | 行為測試、`fixtures.ts` | 產品程式碼 |
 | `docs/research/` | AI 產出的研究報告、分析、決策紀錄（`YYYY-MM-DD-slug.md`） | 規範類文件（留在 `docs/` 根） |
 
-單檔上限 **888 行**（既有 `gameStoreAutoBattle.ts` 1,016 行等是待償債，不要學）。
+單檔上限 **888 行**（既有 6 個超限檔是待償債，不要學：`workshop/graph/nodeLibrary.ts` 1,217、`store/achievementStore.ts` 1,026、`game-scene/three/GameScene3D.tsx` 981、`workshop/graph/GraphCanvas.tsx` 939、`workshop/map/MapOverlayCanvas.tsx` 916、`store/gameStoreActions.ts` 897）。
 新 icon 一律放進 `src/components/ui/icons/` 的對應分區檔（`ui-basic`／`gameplay`／`overlays`／`theme-svg`／`achievements`／`achievements-extra`／`theme-icon`），不要把 `Icons.tsx` 這支 12 行門面撐胖（TD-20）。
 
 ---
@@ -327,7 +327,7 @@ commit message、PR、回報、issue 一律引用 TD 編號（例：`fix(types):
 | 零引用 export / 死檔 | 0 / 0 | 不確定就先不加；加了就要有引用（判定＝定義檔以外的出現次數） |
 | 新 barrel `index.ts` | 0 個無人 import 的檔案（TD-18 已清空 5 個死 barrel） | 直接 import 目標檔 |
 | `console.log` | 專案用 `console.error` 於錯誤路徑 | 沿用錯誤路徑的 `console.error`，不要加 log |
-| > 888 行的新檔 | 7 個既有上帝檔 | 先拆模組 |
+| > 888 行的新檔 | 6 個既有超限檔（名單見 §3） | 先拆模組 |
 | 新 `eslint-disable` | 0（TD-16 已清空，無 ESLint） | 修正依賴或用 ref 模式 |
 
 **可以先不動**（成本 > 收益）：`gameStoreTypes.ts` 299 行介面、`perfTime` 微優化、10 個語言檔重構、`WaveEditor` 合併。
@@ -342,7 +342,7 @@ commit message、PR、回報、issue 一律引用 TD 編號（例：`fix(types):
 | `docs/SCENE_UI.md` | 場景共用 UI 與五種佈局規範（路徑敘述已過時，以此處程式碼為準） |
 | `docs/2026-11-10-shishan-remediation.md` | 過去重構的決策紀錄（為什麼 grid 只記 id、為什麼 i18n 型別要推導） |
 | `docs/research/` | AI 產出的研究／分析報告（`YYYY-MM-DD-slug.md`，見 §4.8） |
-| `CHANGELOG.md` | 版本演進紀錄 |
+| `CHANGELOG.md` | 建置資訊入口（僅 0.1.0 段，見 §4.10） |
 | `UPDATING.md` | 更新與打包流程 |
 | `src-tauri/tauri.conf.json` | 視窗、打包、updater 公鑰（改這裡要同步簽章流程） |
 
@@ -682,7 +682,7 @@ git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential' push 
 - ✅ npm 的 PR：讀 diff 與 changelog → **讓 CI 跑**（Dependabot 的 push 會自動觸發 `pull_request`）→ 四道閘門全綠才合。**不要在合併前自己在本機跑 `npm ci`、`npm run check`（§13.9）。**
 - ⚠️ 若 PR 動到 lock 且 `npm ci` 紅在 `Missing: esbuild@0.28.2`，代表 lock 是在 **npm 10** 生的：叫 Dependabot 重跑（PR 留言 `@dependabot recreate`）或請使用者用 Node 24 重生後推上去，**不要**在本機重生。
 - ❌ major 版本 PR 若 CI 紅，**在 PR 裡修**，不要合進 `main` 再修（會讓 `main` 有一段時間是紅的）。
-- ⏫ 安全警報（Dependabot alerts／`npm audit`）優先於一般更新；目前 `npm audit` 有 14 個（1 low / 6 moderate / 7 high）尚未處理。
+- ⏫ 安全警報（Dependabot alerts／`npm audit`）優先於一般更新；目前 `npm audit` 有 6 個（1 low / 3 moderate / 2 high），2 個 high 都在 vite／rollup 工具鏈。
 - ❌ 不要為了讓依賴 PR 變綠而放寬 guards、刪測試或跳過步驟（§13.3）。
 - 🏷️ `labels` 指定的標籤**必須先在 repo 存在**，否則 Dependabot 會在 PR 留「The following labels could not be found」警告（PR 照樣會開，但清單難篩）。目前已有 `dependencies`／`npm`／`github-actions`／`rust` 四個。
 
