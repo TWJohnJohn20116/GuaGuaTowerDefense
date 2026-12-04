@@ -153,6 +153,12 @@ function App() {
   const activeScene: GameScene | null = testScene ?? scene;
   const Scene = activeScene ? SCENE_COMPONENTS[activeScene] ?? MainMenu : MainMenu;
 
+  // 視覺驗證用：把目前場景寫進 <html data-scene>。
+  // 截圖工具靠它確認「新場景已掛載」，否則會量到上一個場景的 DOM 並提早截圖。
+  useEffect(() => {
+    document.documentElement.dataset.scene = activeScene ?? 'mainMenu';
+  }, [activeScene]);
+
   // dev-only 預覽：?preview=loading 直接渲染載入畫面，方便截圖驗證（正式版不會走到這裡）
   if (
     import.meta.env.DEV &&
@@ -168,6 +174,7 @@ function App() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeScene ?? 'mainMenu'}
+            data-scene-root="true"
             className="h-full w-full"
             initial={{ opacity: 0, y: 10, scale: 0.996 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
