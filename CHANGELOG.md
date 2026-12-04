@@ -1,5 +1,11 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0011] - 2026-12-04
+### 匯出對齊後的 Cargo.lock
+
+- 為移除 release 時的 `cargo update`（不可複現），先讓流程把對齊後的 lock 上傳成 artifact。
+- 取回後提交到 `main`，之後 release 只讀 lock。
+
 ## [dev-0010] - 2026-12-04
 ### 版本號系統完善
 

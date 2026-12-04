@@ -62,6 +62,14 @@ jobs:
           cargo update -p tauri-plugin-shell
           cargo update -p tauri-plugin-updater
 
+      # 一次性：把對齊後的 lock 帶出來提交回 main，之後就不必在 release 時 update。
+      - name: 上傳對齊後的 Cargo.lock
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: src-tauri/Cargo.lock
+
       - name: Build & release (Tauri)
         uses: tauri-apps/tauri-action@v1
         env:
