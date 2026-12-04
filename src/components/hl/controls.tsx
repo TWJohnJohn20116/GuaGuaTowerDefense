@@ -197,3 +197,28 @@ export function Toggle({
     />
   );
 }
+
+/** 篩選 Chip 群：把「選項陣列 → 一排 Chip」的樣板收成一處 */
+export function FilterChipGroup<T extends string>({
+  options,
+  value,
+  onChange,
+  className = 'flex flex-wrap items-center gap-1.5',
+  keyPrefix,
+}: {
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  className?: string;
+  keyPrefix?: string;
+}) {
+  return (
+    <div className={className}>
+      {options.map(({ id, label }) => (
+        <Chip key={keyPrefix ? `${keyPrefix}-${id}` : id} active={value === id} onClick={() => onChange(id)}>
+          {label}
+        </Chip>
+      ))}
+    </div>
+  );
+}
