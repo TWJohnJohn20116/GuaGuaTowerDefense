@@ -10,6 +10,7 @@ import { DocumentIcon, DownloadIcon, FolderIcon } from '@/components/ui/Icons';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { useTranslation } from '@/i18n';
 import { Deck, SegHead, Btn, Field, Dot } from '@/components/hl';
+import { StatusLine } from '@/components/ui/StatusLine';
 import {
   APP_VERSION,
   checkForUpdates,
@@ -162,21 +163,7 @@ export default function AboutTab() {
 // 子元件
 // ============================================================
 
-function StatusLine({ kind, text }: { kind: 'success' | 'error'; text: string }) {
-  const tone = kind === 'success' ? 'vital' : 'alarm';
-  return (
-    <div className="flex items-center gap-2 border-[3px] border-[var(--cn-line-soft)] bg-[var(--arc-void-2)] px-2.5 py-2">
-      <Dot tone={tone} />
-      <span
-        className={`min-w-0 flex-1 text-[11px] leading-snug ${
-          kind === 'success' ? 'text-[var(--arc-vital)]' : 'text-[var(--arc-alert)]'
-        }`}
-      >
-        {text}
-      </span>
-    </div>
-  );
-}
+
 
 function ChangelogSection({ labels, releases, releasesStatus, showChangelog, expandedRelease, onLoad, onToggleChangelog, onToggleRelease, onRetry, formatDate }: {
   labels: ReturnType<typeof useTranslation>['t']['settings']['aboutTab'];
@@ -231,7 +218,7 @@ function ChangelogSection({ labels, releases, releasesStatus, showChangelog, exp
 
         {releasesStatus === 'error' && (
           <div className="flex flex-col gap-2">
-            <StatusLine kind="error" text={`${labels.fetchChangelogFailed} · ${labels.networkError}`} />
+            <StatusLine kind="error" title={`${labels.fetchChangelogFailed} · ${labels.networkError}`} />
             <Btn variant="line" block size="sm" onClick={onRetry}>
               {labels.retry}
             </Btn>
