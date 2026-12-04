@@ -3,10 +3,10 @@ import { parseChangelog } from '@/components/changelog';
 import { APP_VERSION } from '@/services/updateService';
 import { version as packageVersion } from '../../package.json';
 
-describe('dev-0000 version line', () => {
-  it('keeps the display version on dev-0000 and build metadata semver-valid', () => {
-    expect(APP_VERSION).toBe('dev-0000');
-    expect(packageVersion).toBe('0.0.0-dev.0000');
+describe('dev-0001 version line', () => {
+  it('keeps the display version on dev-0001 and build metadata semver-valid', () => {
+    expect(APP_VERSION).toBe('dev-0001');
+    expect(packageVersion).toBe('0.0.0-dev.0001');
   });
 
   it('parses version sections out of a changelog body', () => {

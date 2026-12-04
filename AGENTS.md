@@ -212,20 +212,22 @@ services → types（只能 import type 或由入口注入）
 
 **還沒做**：token 仍走 `@config` 相容路徑，未搬進 CSS `@theme`（搬遷時要一起處理 `hl-*`／`nordic-*` 色票、`borderRadius`／`boxShadow` 歸零宣告、`mask-edges-x` 等自訂 utility）。
 
-### 4.10 版本號與更新日誌（凍結）
+### 4.10 版本號與更新日誌（遞增制）
 
-**版本號固定為 `dev-0000`（建置元資料 `0.0.0-dev.0000`），更新日誌不再累積。**
+**版本號格式：顯示 `dev-NNNN`，建置元資料 `0.0.0-dev.NNNN`。每次改動 +1，並寫一段更新日誌。**
 
-> `0000` 是**固定佔位**，不是遞增序號：它代表「開發版」，永遠不會變成 `dev-0001`。
-> 每次改動都**不碰**版本號，也**不寫**更新日誌——版本號只在真的發版時才動（而目前不發版）。
-
-| 不准 | 說明 |
+| 要做 | 說明 |
 |---|---|
-| ❌ 改版本號 | `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json` 一律維持 `0.0.0-dev.0000`（對外顯示 `dev-0000`）。發版不是日常工作。 |
-| ❌ 寫更新日誌 | `CHANGELOG.md` 只保留單一 `dev-0000` 段，作為遊戲內建置資訊入口。不要新增版本段、不要追加條目。 |
-| ❌ 打 tag／發 release | 不要建 `v*` tag、不要跑 `release.yml`。該 workflow 保留給未來真的需要發版時手動觸發。 |
+| ✅ 版本 +1 | `dev-0001` → `dev-0002` → …，序號連續，不跳號 |
+| ✅ 六處同步 | `package.json`、`package-lock.json`（2 處）、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`（本包）、`src-tauri/tauri.conf.json` |
+| ✅ 顯示層同步 | `src/services/updateService.ts` 的 `APP_VERSION` 改成 `dev-NNNN` |
+| ✅ 測試斷言同步 | `src/test/appVersion.test.ts` 的兩個斷言 |
+| ✅ 寫更新日誌 | `CHANGELOG.md` 最上面新增 `## [dev-NNNN] - YYYY-MM-DD`，內文用 `### 類別` + `- 條目`（場景解析器只認這個格式） |
+| ❌ 不要改歷史段 | 已寫的段落不回頭修改 |
 
-**要留紀錄就寫在別的地方**：改動理由寫 commit message；研究與決策寫 `docs/research/`（§4.8）；不要往 CHANGELOG 塞。
+**為什麼建置元資料不是 `dev-NNNN` 本身**：Cargo 與 Tauri 要求合法 semver，`dev-0001` 缺 `major.minor.patch`，`cargo build` 會直接失敗。`0.0.0-dev.0001` 是等價的合法形式。
+
+**不要打 tag／發 release**：`release.yml` 保留給未來真的需要發版時手動觸發，日常遞增不走它。
 
 ---
 

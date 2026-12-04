@@ -1203,7 +1203,7 @@ dependencies = [
 
 [[package]]
 name = "guagua-tower-defense"
-version = "0.0.0-dev.0000"
+version = "0.0.0-dev.0001"
 dependencies = [
  "serde",
  "serde_json",
