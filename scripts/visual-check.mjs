@@ -535,12 +535,19 @@ try {
               return false;
             }
           };
+          // Log.entryAdded 對 CORS 錯誤給的是「頁面 URL」，真正被擋的是 text 裡那個位址；
+          // 不還原就會把外部音樂 API 的 CORS 失敗算成本站錯誤（隨機假 FAIL）
+          const blockedUrl = (e) => {
+            const m = /Access to fetch at '([^']+)'/.exec(String(e.text ?? ''));
+            return m ? m[1] : '';
+          };
+          const isLocalEvent = (e) => isLocal(blockedUrl(e) || e.url);
           const hardErrors = events.filter((e) => {
             if (e.kind === 'console') return e.level === 'error';
-            return isLocal(e.url);
+            return isLocalEvent(e);
           });
           const externalErrors = events.filter(
-            (e) => (e.kind === 'log' || e.kind === 'network') && !isLocal(e.url),
+            (e) => (e.kind === 'log' || e.kind === 'network') && !isLocalEvent(e),
           );
 
           // 基準線：--baseline 存檔、--diff 讀檔；兩者互斥，同時給也只會存不會比
