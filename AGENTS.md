@@ -231,7 +231,8 @@ services → types（只能 import type 或由入口注入）
 
 **打 tag 的時機由使用者決定**，不是每次遞增都打。打之前確認：`release.yml` 的 Node 版本與 CI 一致（目前 24）、工作區沒有未提交改動、CI 最近一次是綠的。
 
-- tag 格式 `v<package.json 的 version>`，例：`v0.0.0-dev.0003`。推送 tag 即觸發 `release.yml`。
+- tag 格式 `v<package.json 的 version>`，例：`v0.0.0-dev.3`。推送 tag 即觸發 `release.yml`。
+- **打完 tag 不必等 release 跑完**：它要跑 Windows 的 Rust 編譯，5–15 分鐘。回報 run id 就繼續下一件事，紅了再當下一件修。
 - `tauri.conf.json` 的 `version` **必須是 semver 字串**，不能用 `"../package.json"` 路徑引用（Tauri 2 會報 `must be a semver string`）；它由 `bump:dev` 一起同步。
 - 目前不簽 updater 產物（`createUpdaterArtifacts: false`）：repo 沒有 `TAURI_SIGNING_PRIVATE_KEY`。要恢復自動更新，先產生金鑰、把私鑰存進 secret、公鑰寫回 `updater.pubkey`，再打開兩個 flag。
 
@@ -674,8 +675,11 @@ git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential' push 
 **例外（一定要等）**
 
 - 正在修的就是 CI 紅的那一條。
-- 準備發版／打 tag／動 release workflow。
 - 連續兩次 push 都被同一類錯誤打紅（代表判斷失準，停下來重新評估）。
+
+**打 tag 不等**：`release.yml` 要跑 Windows 的 Rust 編譯，5–15 分鐘，盯著進度條等於白等。打完 tag 立刻回報「release 在跑（run <id>）」並繼續下一件事；拿到紅燈再回頭修。
+
+> 2026-12-04 由使用者拍板：原本「準備發版／打 tag」在必等清單裡，已移除。
 
 ### 13.8 Dependabot（依賴更新）
 
