@@ -41,6 +41,10 @@ write('package-lock.json', lock.split(`"version": "${current}"`).join(`"version"
 const cargoToml = read('src-tauri/Cargo.toml');
 write('src-tauri/Cargo.toml', cargoToml.replace(`version = "${current}"`, `version = "${nextFull}"`));
 
+// 3b) tauri.conf.json：Tauri 2 要求 semver 字串，不能用路徑引用 package.json
+const tauriConf = read('src-tauri/tauri.conf.json');
+write('src-tauri/tauri.conf.json', tauriConf.replace(`"version": "${current}"`, `"version": "${nextFull}"`));
+
 // 4) Cargo.lock：只改本包，依賴的 1.2.0 之類不動
 const cargoLock = read('src-tauri/Cargo.lock');
 write(
@@ -61,6 +65,6 @@ write('CHANGELOG.md', heading.test(changelog)
   : `${section}${changelog}`);
 
 console.log(`✅ ${current} → ${nextFull}（顯示 ${nextDisplay}）`);
-console.log('   已同步：package.json / package-lock.json / Cargo.toml / Cargo.lock / CHANGELOG.md');
-console.log('   自動跟隨：tauri.conf.json（引用 ../package.json）、APP_VERSION（推導）、測試斷言');
+console.log('   已同步：package.json / package-lock.json / tauri.conf.json / Cargo.toml / Cargo.lock / CHANGELOG.md');
+console.log('   自動跟隨：APP_VERSION（推導）、測試斷言');
 console.log('   下一步：補 CHANGELOG 那一段的條目，然後 commit + push');

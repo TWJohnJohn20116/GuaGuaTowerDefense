@@ -47,4 +47,3 @@ jobs:
           releaseBody: '詳見 CHANGELOG.md'
           releaseDraft: false
           prerelease: false
-          includeUpdaterArtifacts: false

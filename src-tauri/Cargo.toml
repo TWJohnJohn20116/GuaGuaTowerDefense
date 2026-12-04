@@ -1,6 +1,6 @@
 [package]
 name = "guagua-tower-defense"
-version = "0.0.0-dev.0003"
+version = "0.0.0-dev.0004"
 description = "瓜瓜塔防 - Tauri 版本"
 authors = ["you"]
 license = ""
