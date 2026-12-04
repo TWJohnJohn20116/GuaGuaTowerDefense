@@ -1,7 +1,7 @@
 # AGENTS.md — 瓜瓜塔防（guagua-tower-defense）
 
 > 給 AI coding agent 的工作手冊。**不是**架構文件——需要背景知識時讀 [`架構圖.html`](./架構圖.html)。
-> 版本基準：dev-0000（建置元資料 `0.0.0-dev.0000`，凍結見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
+> 版本基準：dev-0001（建置元資料 `0.0.0-dev.0001`，遞增制見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
 > 程式碼 861 檔 / 182,666 行（`src/**/*.ts(x)`）。**先讀完第 1、2、4 節再動手。**
 > **全程必須邊做邊說（§10）＋即時更新任務清單（§11）——只跑工具不出聲＝違規；多步任務一律用 `進度 k/N` 標示。**
 > **本機不得編譯／建置／執行測試，唯一驗證途徑是 GitHub Actions（§13.9）。**
@@ -347,7 +347,7 @@ commit message、PR、回報、issue 一律引用 TD 編號（例：`fix(types):
 | `docs/SCENE_UI.md` | 場景共用 UI 與五種佈局規範（路徑敘述已過時，以此處程式碼為準） |
 | `docs/2026-11-10-shishan-remediation.md` | 過去重構的決策紀錄（為什麼 grid 只記 id、為什麼 i18n 型別要推導） |
 | `docs/research/` | AI 產出的研究／分析報告（`YYYY-MM-DD-slug.md`，見 §4.8） |
-| `CHANGELOG.md` | 建置資訊入口（僅 dev-0000 段，見 §4.10） |
+| `CHANGELOG.md` | 逐版更新日誌（dev-NNNN 遞增，見 §4.10） |
 | `UPDATING.md` | 更新與打包流程 |
 | `src-tauri/tauri.conf.json` | 視窗、打包、updater 公鑰（改這裡要同步簽章流程） |
 
