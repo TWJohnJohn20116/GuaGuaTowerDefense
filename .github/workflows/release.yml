@@ -45,7 +45,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: '瓜瓜塔防 ${{ github.ref_name }}'
-          releaseBody: '詳見 CHANGELOG.md'
+          releaseBody: '瓜瓜塔防 0.1.0'
           releaseDraft: false
           prerelease: false
           includeUpdaterArtifacts: true

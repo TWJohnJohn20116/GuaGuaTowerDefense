@@ -1,7 +1,7 @@
 # AGENTS.md — 瓜瓜塔防（guagua-tower-defense）
 
 > 給 AI coding agent 的工作手冊。**不是**架構文件——需要背景知識時讀 [`架構圖.html`](./架構圖.html)。
-> 版本基準：0.1.0（凍結，見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
+> 版本基準：dev-0000（建置元資料 `0.0.0-dev.0000`，凍結見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
 > 程式碼 861 檔 / 182,666 行（`src/**/*.ts(x)`）。**先讀完第 1、2、4 節再動手。**
 > **全程必須邊做邊說（§10）＋即時更新任務清單（§11）——只跑工具不出聲＝違規；多步任務一律用 `進度 k/N` 標示。**
 > **本機不得編譯／建置／執行測試，唯一驗證途徑是 GitHub Actions（§13.9）。**
@@ -214,12 +214,12 @@ services → types（只能 import type 或由入口注入）
 
 ### 4.10 版本號與更新日誌（凍結）
 
-**版本號固定為 `0.1.0`，更新日誌不再累積。**
+**版本號固定為 `dev-0000`（建置元資料 `0.0.0-dev.0000`），更新日誌不再累積。**
 
 | 不准 | 說明 |
 |---|---|
-| ❌ 改版本號 | `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json` 一律維持 `0.1.0`。發版不是日常工作。 |
-| ❌ 寫更新日誌 | `CHANGELOG.md` 只保留單一 `0.1.0` 段，作為遊戲內建置資訊入口。不要新增版本段、不要追加條目。 |
+| ❌ 改版本號 | `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json` 一律維持 `0.0.0-dev.0000`（對外顯示 `dev-0000`）。發版不是日常工作。 |
+| ❌ 寫更新日誌 | `CHANGELOG.md` 只保留單一 `dev-0000` 段，作為遊戲內建置資訊入口。不要新增版本段、不要追加條目。 |
 | ❌ 打 tag／發 release | 不要建 `v*` tag、不要跑 `release.yml`。該 workflow 保留給未來真的需要發版時手動觸發。 |
 
 **要留紀錄就寫在別的地方**：改動理由寫 commit message；研究與決策寫 `docs/research/`（§4.8）；不要往 CHANGELOG 塞。
@@ -342,7 +342,7 @@ commit message、PR、回報、issue 一律引用 TD 編號（例：`fix(types):
 | `docs/SCENE_UI.md` | 場景共用 UI 與五種佈局規範（路徑敘述已過時，以此處程式碼為準） |
 | `docs/2026-11-10-shishan-remediation.md` | 過去重構的決策紀錄（為什麼 grid 只記 id、為什麼 i18n 型別要推導） |
 | `docs/research/` | AI 產出的研究／分析報告（`YYYY-MM-DD-slug.md`，見 §4.8） |
-| `CHANGELOG.md` | 建置資訊入口（僅 0.1.0 段，見 §4.10） |
+| `CHANGELOG.md` | 建置資訊入口（僅 dev-0000 段，見 §4.10） |
 | `UPDATING.md` | 更新與打包流程 |
 | `src-tauri/tauri.conf.json` | 視窗、打包、updater 公鑰（改這裡要同步簽章流程） |
 
