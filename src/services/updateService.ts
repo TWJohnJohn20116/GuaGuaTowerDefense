@@ -7,7 +7,7 @@
 import { isTauri } from '@tauri-apps/api/core';
 import type { Update } from '@tauri-apps/plugin-updater';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '0.1.0';
 const GITHUB_OWNER = 'TWJohnJohn20116';
 const GITHUB_REPO = 'GuaGuaTowerDefense';
 const GITHUB_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;

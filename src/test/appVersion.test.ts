@@ -3,10 +3,10 @@ import { parseChangelog } from '@/components/changelog';
 import { APP_VERSION } from '@/services/updateService';
 import { version as packageVersion } from '../../package.json';
 
-describe('1.2.0 version line', () => {
-  it('keeps the app and package versions on 1.2.0', () => {
-    expect(APP_VERSION).toBe('1.2.0');
-    expect(packageVersion).toBe('1.2.0');
+describe('0.1.0 version line', () => {
+  it('keeps the app and package versions on 0.1.0', () => {
+    expect(APP_VERSION).toBe('0.1.0');
+    expect(packageVersion).toBe('0.1.0');
   });
 
   it('parses version sections out of a changelog body', () => {
