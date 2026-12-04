@@ -156,3 +156,28 @@ export function Dot({ tone = 'signal', pulse = false }: { tone?: Tone; pulse?: b
     />
   );
 }
+
+/** 頂列統計 · 圖標 + 標籤 + 等寬數值（場景頂列的統計列用） */
+export function TopStat({
+  icon,
+  label,
+  value,
+  tone = 'ink',
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | number;
+  tone?: 'ink' | 'signal';
+}) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="text-[var(--arc-ink-3)]">{icon}</span>
+      <span className="flex flex-col justify-center leading-none">
+        <span className="arc-label">{label}</span>
+        <span className="mt-0.5">
+          <Num value={value} size="sm" tone={tone} />
+        </span>
+      </span>
+    </span>
+  );
+}
