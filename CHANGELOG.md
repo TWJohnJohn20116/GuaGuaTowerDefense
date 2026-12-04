@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0010] - 2026-12-04
+### 版本號系統完善
+
+- release 流程校驗 tag 與 `package.json` 一致，不一致直接停，避免發出「tag 說 10、安裝包是 9」的版本。
+- 新增測試：`CHANGELOG.md` 首段版本必須等於 `APP_VERSION`。
+- `bump:dev` 支援 `--dry-run`，並在結尾列出待提交的六個檔案。
+
 ## [dev-0009] - 2026-12-04
 ### release workflow 補寫入權限
 
