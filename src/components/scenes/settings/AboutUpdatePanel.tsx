@@ -7,6 +7,7 @@
 import { DownloadIcon, RefreshIcon } from '@/components/ui/Icons';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { Btn, Dot, Meter } from '@/components/hl';
+import { StatusLine } from '@/components/ui/StatusLine';
 import { useTranslation } from '@/i18n';
 import {
   installPendingUpdate,
@@ -138,26 +139,7 @@ export default function AboutUpdatePanel({
   );
 }
 
-function StatusLine({ kind, title, desc }: { kind: 'success' | 'error'; title: string; desc: string }) {
-  const tone = kind === 'success' ? 'vital' : 'alarm';
-  return (
-    <div className="flex items-start gap-2 border-[3px] border-[var(--cn-line-soft)] bg-[var(--arc-void-2)] px-2.5 py-2">
-      <span className="mt-1">
-        <Dot tone={tone} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span
-          className={`text-[12px] leading-snug ${
-            kind === 'success' ? 'text-[var(--arc-vital)]' : 'text-[var(--arc-alert)]'
-          }`}
-        >
-          {title}
-        </span>
-        <span className="text-[10.5px] leading-snug text-[var(--arc-ink-3)]">{desc}</span>
-      </span>
-    </div>
-  );
-}
+
 
 function InstallProgressBar({ progress, installingLabel, downloadingLabel }: {
   progress: UpdateInstallProgress;
