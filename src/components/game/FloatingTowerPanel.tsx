@@ -359,8 +359,8 @@ export const FloatingTowerPanel = ({
         <div className="grid grid-cols-2 gap-1">
           <StatPill label={t.game.incomePerSecond} current={`$${cur}/s`} next={canUpgrade ? `$${nxt}/s` : undefined} showUpgrade={canUpgrade} tone="vital" />
           <StatPill label={t.game.totalIncome} current={`$${Math.floor(selectedTower.moneyGenerated || 0)}`} showUpgrade={false} tone="signal" />
-          <StatPill label="金庫光環" current={`${auraNow} 格`} next={canUpgrade ? `${auraNext} 格` : undefined} showUpgrade={canUpgrade} tone="caution" />
-          <StatPill label="擊殺賞金" current={`+${bountyPct}%`} showUpgrade={false} tone="caution" />
+          <StatPill label={t.game.vaultAura} current={`${auraNow} ${t.game.tileUnit}`} next={canUpgrade ? `${auraNext} ${t.game.tileUnit}` : undefined} showUpgrade={canUpgrade} tone="caution" />
+          <StatPill label={t.game.killBounty} current={`+${bountyPct}%`} showUpgrade={false} tone="caution" />
         </div>
       );
     }
