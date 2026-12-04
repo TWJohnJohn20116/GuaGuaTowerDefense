@@ -225,7 +225,9 @@ services → types（只能 import type 或由入口注入）
 | ✅ 寫更新日誌 | `CHANGELOG.md` 最上面新增 `## [dev-NNNN] - YYYY-MM-DD`，內文用 `### 類別` + `- 條目`（場景解析器只認這個格式） |
 | ❌ 不要改歷史段 | 已寫的段落不回頭修改 |
 
-**為什麼建置元資料不是 `dev-NNNN` 本身**：Cargo 與 Tauri 要求合法 semver，`dev-0001` 缺 `major.minor.patch`，`cargo build` 會直接失敗。`0.0.0-dev.0001` 是等價的合法形式。
+**為什麼建置元資料不是 `dev-NNNN` 本身**：Cargo 與 Tauri 要求合法 semver，`dev-0001` 缺 `major.minor.patch`。
+
+**而且 prerelease 的數字識別碼不得有前導零**：`0.0.0-dev.0004` 會被 Rust 的 semver 解析器拒絕（`must be a semver string`），npm 卻會放行——所以元資料一律寫 `0.0.0-dev.4`，只有顯示層補零成 `dev-0004`。
 
 **打 tag 的時機由使用者決定**，不是每次遞增都打。打之前確認：`release.yml` 的 Node 版本與 CI 一致（目前 24）、工作區沒有未提交改動、CI 最近一次是綠的。
 

@@ -25,9 +25,10 @@ if (!match) {
   process.exit(1);
 }
 
-const next = String(Number(match[1]) + 1).padStart(4, '0');
-const nextFull = `0.0.0-dev.${next}`;
-const nextDisplay = `dev-${next}`;
+const nextNum = Number(match[1]) + 1;
+// semver 的數字識別碼不得有前導零（0.0.0-dev.0004 會被 Cargo/Tauri 拒絕），顯示層才補零
+const nextFull = `0.0.0-dev.${nextNum}`;
+const nextDisplay = `dev-${String(nextNum).padStart(4, '0')}`;
 const note = process.argv.slice(2).join(' ').trim() || '變更';
 
 // 1) package.json
