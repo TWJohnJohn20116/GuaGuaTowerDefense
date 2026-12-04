@@ -13,6 +13,10 @@ on:
     tags:
       - 'v*'
 
+# 建立 Release 需要寫入權限；預設的 GITHUB_TOKEN 只有讀
+permissions:
+  contents: write
+
 jobs:
   release-windows:
     runs-on: windows-latest

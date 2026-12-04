@@ -1,5 +1,11 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0009] - 2026-12-04
+### release workflow 補寫入權限
+
+- `GITHUB_TOKEN` 預設只有讀取權限，建立 Release 時報 `Resource not accessible by integration`。
+- `release.yml` 加上 `permissions: contents: write`。
+
 ## [dev-0008] - 2026-12-04
 ### 鎖定 Tauri crate 的 minor
 
