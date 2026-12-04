@@ -57,6 +57,10 @@ jobs:
       # 這裡刻意不跑 cargo update：同一個 tag 必須產出同一份依賴。
       # 對齊由 scripts/ci/check-tauri-version-sync.mjs 在每次 CI 守著。
 
+      - name: 提取本次版本的更新日誌
+        id: changelog
+        run: node scripts/release-body.mjs
+
       - name: Build & release (Tauri)
         uses: tauri-apps/tauri-action@v1
         env:
@@ -64,6 +68,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: '瓜瓜塔防 ${{ github.ref_name }}'
-          releaseBody: '詳見 CHANGELOG.md'
+          releaseBody: ${{ steps.changelog.outputs.body }}
           releaseDraft: false
           prerelease: false

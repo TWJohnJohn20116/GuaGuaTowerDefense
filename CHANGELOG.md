@@ -1,5 +1,11 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0014] - 2026-12-04
+### Release 頁面自動帶更新日誌
+
+- `releaseBody` 不再寫死「詳見 CHANGELOG.md」，改由 `scripts/release-body.mjs` 從 CHANGELOG 抽出本次版本段落。
+- 找不到對應段落時退回一句提示，不會讓 release 因日誌格式而失敗。
+
 ## [dev-0013] - 2026-12-04
 ### 打 tag 後不再等 release
 
