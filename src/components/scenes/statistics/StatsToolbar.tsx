@@ -2,7 +2,7 @@
  * 戰績中心 · 篩選列（分頁在左軌，這裡只放條件）
  */
 import { useTranslation } from '@/i18n';
-import { Chip, Input, Num, SegHead } from '@/components/hl';
+import { FilterChipGroup, Input, Num, SegHead } from '@/components/hl';
 import type { StatsTab } from './StatsContent';
 import type { StatsDateFilter, StatsModeFilter, StatsOutcomeFilter } from './statsHistoryFilters';
 
@@ -73,23 +73,29 @@ export function StatsToolbar({
 
       {activeTab === 'history' ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {outcomeOptions.map(({ id, label }) => (
-            <Chip key={`o-${id}`} active={outcomeFilter === id} onClick={() => onOutcomeFilterChange?.(id)}>
-              {label}
-            </Chip>
-          ))}
+          <FilterChipGroup
+            className="contents"
+            keyPrefix="o"
+            options={outcomeOptions}
+            value={outcomeFilter}
+            onChange={(id) => onOutcomeFilterChange?.(id)}
+          />
           <span className="mx-1 h-4 w-px bg-[var(--arc-line)]" />
-          {dateOptions.map(({ id, label }) => (
-            <Chip key={`d-${id}`} active={dateFilter === id} onClick={() => onDateFilterChange?.(id)}>
-              {label}
-            </Chip>
-          ))}
+          <FilterChipGroup
+            className="contents"
+            keyPrefix="d"
+            options={dateOptions}
+            value={dateFilter}
+            onChange={(id) => onDateFilterChange?.(id)}
+          />
           <span className="mx-1 h-4 w-px bg-[var(--arc-line)]" />
-          {modeOptions.map(({ id, label }) => (
-            <Chip key={`m-${id}`} active={modeFilter === id} onClick={() => onModeFilterChange?.(id)}>
-              {label}
-            </Chip>
-          ))}
+          <FilterChipGroup
+            className="contents"
+            keyPrefix="m"
+            options={modeOptions}
+            value={modeFilter}
+            onChange={(id) => onModeFilterChange?.(id)}
+          />
           <div className="ml-auto w-full sm:w-[220px]">
             <Input
               value={search}
