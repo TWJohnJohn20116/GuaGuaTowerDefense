@@ -24,6 +24,13 @@ updates:
       time: '09:00'
       timezone: Asia/Taipei
     open-pull-requests-limit: 3
+    # 擋掉 @vitejs/plugin-react 的 major：6.x 的 peer 是 vite@^8，本專案還在 vite 5，
+    # 升上去會讓 npm ci 直接 ERESOLVE（PR #10 實測 8 個 job 全紅）。
+    # 等專屬的 vite 升級 PR 再一起處理，不要讓 Dependabot 每週重開一張必紅的 PR。
+    ignore:
+      - dependency-name: '@vitejs/plugin-react'
+        update-types:
+          - version-update:semver-major
     # 應用程式（有 lock）用 increase：只升到滿足範圍的最新版，不會放寬 package.json 的範圍
     versioning-strategy: increase
     labels:
