@@ -4,7 +4,7 @@
  * 搜尋、狀態篩選、分類進度、下一個目標。分類本身在左軌。
  */
 import { useMemo } from 'react';
-import { Chip, Input, Meter, Num } from '@/components/hl';
+import { FilterChipGroup, Input, Meter, Num } from '@/components/hl';
 import { NextTargetsRail } from './NextTargetsRail';
 import type { Achievement } from '@/types/achievement';
 import type { ObservatoryFilterMode } from './observatoryShared';
@@ -68,13 +68,12 @@ export function AchievementsToolbar({
           className="h-7 w-[220px] shrink-0"
         />
 
-        <div className="flex flex-wrap items-center gap-1">
-          {statusFilters.map((f) => (
-            <Chip key={f.id} active={filter === f.id} onClick={() => onFilterChange(f.id)}>
-              {f.label}
-            </Chip>
-          ))}
-        </div>
+        <FilterChipGroup
+          className="flex flex-wrap items-center gap-1"
+          options={statusFilters}
+          value={filter}
+          onChange={onFilterChange}
+        />
 
         <span className="ml-auto flex shrink-0 items-center gap-2">
           <span className="arc-label">{o.progressLabel}</span>
