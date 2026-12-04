@@ -117,7 +117,7 @@ export function GameEndAchievementPanels({ unlockedIds, children }: Props) {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <TrophyIcon className="h-3.5 w-3.5 text-[var(--arc-caution)]" />
-              <span className="arc-label text-[var(--arc-ink-2)]">本局新解鎖成就</span>
+              <span className="arc-label text-[var(--arc-ink-2)]">{t.gameEnd.newUnlocks}</span>
               <Num
                 value={`(${unlocked.length})`}
                 tone="muted"
@@ -192,7 +192,7 @@ export function GameEndAchievementPanels({ unlockedIds, children }: Props) {
         <Deck tone="sunken" className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <TargetIcon className="h-3.5 w-3.5 text-[var(--arc-ink-3)]" />
-            <span className="arc-label text-[var(--arc-ink-2)]">差一點就解鎖</span>
+            <span className="arc-label text-[var(--arc-ink-2)]">{t.gameEnd.almostUnlocked}</span>
           </div>
 
           <div className="flex flex-col">
