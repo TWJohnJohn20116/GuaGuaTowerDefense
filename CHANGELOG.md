@@ -6,7 +6,7 @@
 - 新增 `ui/SearchField`：圖鑑與設定各一份 SearchBox 收斂成一顆，以 `variant` 保留 hardline／candy 兩種 token，外觀逐字搬移。
 - 新增 `ui/StatusLine`：AboutTab 單行、AboutUpdatePanel 雙行兩份狀態列收斂成一顆，`desc` 可選。
 - `hl/data.tsx` 新增 `TopStat`：商店／皮膚／戰績／天賦四份逐字相同的頂列統計收斂成一顆，`value` 放寬為 `string | number`。
-- 淨減 126 行（新增 60、刪除 186）。視覺驗證：受影響 6 個場景 1600x900 正常渲染，搜尋框與頂列統計外觀不變。
+- 修改 9 檔淨減 126 行（+60／−186），另新增兩個共用件 113 行，合計 +173／−186（淨減 13 行）。視覺驗證：受影響 6 個場景 1600x900 正常渲染，搜尋框與頂列統計外觀不變。
 
 ## [dev-0015] - 2026-12-05
 ### 依賴 PR 審核與 Dependabot 收斂
