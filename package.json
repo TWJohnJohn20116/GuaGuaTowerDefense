@@ -1,6 +1,6 @@
 {
   "name": "guagua-tower-defense",
-  "version": "0.0.0-dev.14",
+  "version": "0.0.0-dev.15",
   "description": "瓜瓜塔防 - Tauri + React + TypeScript 版本",
   "type": "module",
   "scripts": {

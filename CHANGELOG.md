@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0015] - 2026-12-05
+### 依賴 PR 審核與 Dependabot 收斂
+
+- 審核 4 張 Dependabot PR：`actions/cache` 4→6、`zustand` 4.5.7→5.1.0、`framer-motion` 11.18→14.13 三張 CI 綠；`@vitejs/plugin-react` 6.3.0 因 peer `vite@^8` 與現行 vite 5.4.21 衝突，8 個 job 全紅。
+- 關閉 #10 並在 `dependabot.yml` 擋掉 `@vitejs/plugin-react` 的 major，等專屬的 vite 5 → 8 升級 PR 一起處理。
+- 修正 `dependabot.yml` 檔頭註解：原本寫「本機要重跑 npm run check」，與 §13.9「本機不得編譯／測試」衝突。
+
 ## [dev-0014] - 2026-12-04
 ### Release 頁面自動帶更新日誌
 
