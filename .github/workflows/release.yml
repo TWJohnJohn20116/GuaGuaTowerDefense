@@ -30,6 +30,18 @@ jobs:
           node-version: 24
           cache: npm
 
+      # tag 是手打的，沒有任何機制保證它與 package.json 一致。
+      # 不一致就停：否則會發佈一個「tag 說 10、安裝包是 9」的版本，而且 CI 全綠。
+      - name: 檢查 tag 與 package.json 版本一致
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "v$VERSION" != "${{ github.ref_name }}" ]; then
+            echo "::error::tag ${{ github.ref_name }} 與 package.json 的 v$VERSION 不一致"
+            exit 1
+          fi
+          echo "✅ tag 與版本一致：v$VERSION"
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
