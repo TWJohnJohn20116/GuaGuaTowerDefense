@@ -216,6 +216,9 @@ services → types（只能 import type 或由入口注入）
 
 **版本號固定為 `dev-0000`（建置元資料 `0.0.0-dev.0000`），更新日誌不再累積。**
 
+> `0000` 是**固定佔位**，不是遞增序號：它代表「開發版」，永遠不會變成 `dev-0001`。
+> 每次改動都**不碰**版本號，也**不寫**更新日誌——版本號只在真的發版時才動（而目前不發版）。
+
 | 不准 | 說明 |
 |---|---|
 | ❌ 改版本號 | `package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json` 一律維持 `0.0.0-dev.0000`（對外顯示 `dev-0000`）。發版不是日常工作。 |
