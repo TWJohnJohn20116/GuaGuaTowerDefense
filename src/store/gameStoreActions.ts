@@ -17,7 +17,6 @@ import { getTowerSellRefund } from '@/store/sellConfirm';
 import { TOWER_SKILLS, SKILL_DATA, getSkillRangeCells, applySkillCooldownReduction } from '@/data/skillData';
 import { tickTowerSkills } from '@/data/skillAura';
 import { getTowerData, generateId, applyDamageToEnemy, getTowerStatBonusFor, setFirepowerMultiplier } from './gameStoreUtils';
-import type { GameStore } from './gameStoreTypes';
 import { useTutorialStore, INTERACTIVE_TUTORIAL_STEPS } from './tutorialStore';
 import { notifyModScripts } from '@/mod-script/dispatch';
 import { playBuild, playUpgrade } from '@/services/audioService';
