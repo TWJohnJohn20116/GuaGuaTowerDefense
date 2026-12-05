@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0022] - 2026-12-05
+### 超限檔拆分（一）：GraphCanvas
+
+- `GraphCanvas.tsx` 939 → 755 行（上限 888）。把幾何常數、內部型別與 15 個純函式整段搬到 `graphCanvasGeometry.ts`，行為零改動。
+- 只搬移、不改邏輯：常數數值、貝茲曲線演算法、文字裁切、矩形相交判定全部原樣。
+- `GraphSelection`／`GraphCanvasProps` 留在原檔，維持 `GraphPage` 的 import 路徑不變。
+
 ## [dev-0021] - 2026-12-05
 ### 卡片家族與空狀態稽核
 
