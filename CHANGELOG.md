@@ -1,5 +1,11 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0024] - 2026-12-05
+### 超限檔拆分（三）：nodeLibrary
+
+- `nodeLibrary.ts` 1217 → 361 行。拆成三檔：`nodeLibraryParts`（埠／參數輔助／事件表，112 行）、`nodeLibraryExtraSpecs`（第二輪節點規格，757 行）、主檔只留核心規格與組裝。
+- 沒有造成循環：輔助先下沉到 parts，規格檔與主檔都往 parts 取用；主檔仍是節點規格的唯一對外入口（`nodeSpec`／`nodeSpecsByCategory`／`eventSpecByHook`／`defaultParams` 路徑不變）。
+
 ## [dev-0023] - 2026-12-05
 ### 超限檔拆分（二）：gameStoreActions
 
