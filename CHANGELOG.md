@@ -1,5 +1,12 @@
 # 瓜瓜塔防 更新日誌
 
+## [dev-0023] - 2026-12-05
+### 超限檔拆分（二）：gameStoreActions
+
+- `gameStoreActions.ts` 897 → 787 行。把「融合系統」（`enterFusionMode`／`cancelFusion`／`fuseTowers`）整組搬到 `gameStoreFusionActions.ts`，行為零改動。
+- 新增 `gameStoreActionDeps.ts` 放 `GetState`／`SetState`，兩個 slice 共用同一份簽名。
+- 搬移後清掉三個孤兒 import（`getFusionRecipe`／`isFusionTower`／`computeFusionCost`）。
+
 ## [dev-0022] - 2026-12-05
 ### 超限檔拆分（一）：GraphCanvas
 
