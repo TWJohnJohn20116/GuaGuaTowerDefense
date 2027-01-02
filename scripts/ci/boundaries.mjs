@@ -17,8 +17,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
 const LOOP_DIR = path.join(ROOT, 'src/store/gameLoop');
 
-/** 現況基準（2027-01-02，P1 開始時）：只能往下調。 */
-const BASELINE = 8;
+/** 現況基準（2027-01-02 P2 完成後）：0 條，只能維持或往下（目前已是 0）。 */
+const BASELINE = 0;
 
 const IMPORT_RE = /^\s*import\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
 
