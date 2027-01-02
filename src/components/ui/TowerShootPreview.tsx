@@ -3,6 +3,7 @@ import { drawTowerModel } from '@/components/game/TowerModels';
 import { drawEnemyModel } from '@/utils/enemyRenderer';
 import { TOWER_DATA } from '@/data/gameData';
 import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
+import { useTranslation } from '@/i18n';
 
 // 塔攻擊類型
 type AttackType = 'projectile' | 'laser' | 'lightning' | 'flame' | 'wind' | 'none';
@@ -98,6 +99,7 @@ const TowerShootPreview = ({
   height = 100,
   level = 1,
 }: TowerShootPreviewProps) => {
+  const { t } = useTranslation();
   const params = useMemo(() => {
     if (custom) {
       const towerType = custom.modelType || 'basic';
@@ -544,15 +546,15 @@ const TowerShootPreview = ({
 
     // Label
     const labelMap: Record<AttackType, string> = {
-      projectile: '投射物', laser: '雷射光束', lightning: '連鎖閃電',
-      flame: '火焰噴射', wind: '風刃擊退', none: '產金',
+      projectile: t.content.towerShootPreview.projectile, laser: t.content.towerShootPreview.laser, lightning: t.content.towerShootPreview.lightning,
+      flame: t.content.towerShootPreview.flame, wind: t.content.towerShootPreview.wind, none: t.content.towerShootPreview.none,
     };
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
     ctx.fillText(labelMap[attackType], width - 6, height - 4);
 
-  }, [params, width, height, level]);
+  }, [params, width, height, level, t]);
 
   useEffect(() => {
     let running = true;
