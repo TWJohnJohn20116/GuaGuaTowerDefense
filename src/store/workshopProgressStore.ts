@@ -5,7 +5,8 @@
  * 這樣規則可以單元測試、也可以在別的入口（未來的戰役選單）重用。
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 
 interface WorkshopProgressState {
   /** projectId → 已完成的 levelId 清單 */
@@ -37,6 +38,6 @@ export const useWorkshopProgressStore = create<WorkshopProgressState>()(
           completed: { ...state.completed, [projectId]: [] },
         })),
     }),
-    { name: 'guagua-workshop-progress' },
+    { name: 'guagua-workshop-progress', storage: createJSONStorage(() => saveEnvelopeStorage) },
   ),
 );
