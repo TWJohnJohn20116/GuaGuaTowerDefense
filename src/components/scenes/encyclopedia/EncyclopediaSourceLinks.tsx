@@ -100,7 +100,7 @@ export function FileRelationLinks({
             );
           })}
           {overflow > 0 && (
-            <p className="px-2 text-[10px] font-medium text-[var(--arc-ink-4)]">另有 {overflow} 個檔案…</p>
+            <p className="px-2 text-[10px] font-medium text-[var(--arc-ink-4)]">{t.encyclopedia.sourceLinksMore.replace('{n}', String(overflow))}</p>
           )}
         </div>
       )}
