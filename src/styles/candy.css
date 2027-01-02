@@ -75,16 +75,6 @@
   --cn-font: 'Noto Sans TC', 'Segoe UI', 'Microsoft JhengHei', system-ui, sans-serif;
   --cn-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
 
-  /* --------------------------------------------------------------------------
-     戰鬥 HUD 色票（--bd-*）
-     戰鬥畫面的面板與大廳同一套 CANDY 語彙：白卡、奶油凹槽、粗墨線、貼紙硬投影。
-     這組只是別名，全部指回 --cn-*，所以 12 套主題切換時 HUD 跟著換，不用改元件。
-     -------------------------------------------------------------------------- */
-  --bd-floor: var(--cn-paper-2);
-  --bd-tile: var(--cn-card);
-  --bd-tile-2: var(--cn-card-2);
-  --bd-edge: var(--cn-line);
-  --bd-accent: var(--cn-accent-text);
 }
 
 /* --------------------------------------------------------------------------
