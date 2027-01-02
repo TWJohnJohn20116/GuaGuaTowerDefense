@@ -340,5 +340,6 @@ export type EngineEvent =
 - P5a 進度（round 19）：`zh-TW.ts` 新增 `encyclopedia.sourceLinksMore`（'另有 {n} 個檔案…'）與 `content.searchInput.placeholder`（'搜尋...'）；`EncyclopediaSourceLinks.tsx` 改用 `.replace('{n}', String(overflow))`；`CustomInput.tsx` 的 `SearchInput` 改成函式本體加 `useTranslation()`（`props.placeholder ?? t.content.searchInput.placeholder`，呼叫端覆寫優先）。commit `2156651`、`c91f8c0`、`048a15c`，CI run `53266822015` success。
 - P5a 進度（round 20）：`zh-TW.ts` 新增 `content.devNumberInput.decrease`（'減'）／`increase`（'加'）；`dev-panel/common.tsx` 的 `DevNumberInput` 加 `useTranslation()`，兩個 `aria-label` 改走 i18n。commit `6ec3c0a`、`a655ab2`，CI run `53267002916` success。
 - P5a 進度（round 21）：`zh-TW.ts` 新增 `content.scene3d`（`cameraAngle`／`cameraTop`／`cameraFree`／`cameraTitle`／`spawnWalkerTitle`／`walker`／`walkEnter`／`walkExit`／`walkTitleEnter`／`walkTitleExit`／`walkHint`）；`GameScene3D.tsx` 加 `useTranslation()`，相機 preset label、title、漫步／操控按鈕與提示文字共 11 處改走 i18n（`cameraTitle` 用 `.replace('{label}', b.label)`）。commit `37eda4b`、`fa49f0c`，CI run `53267157732` success。
+- P5a 進度（round 22）：`zh-TW.ts` 新增 `content.perfOverlay`（enemies／towers／projectiles／collecting／totalPerFrame／window）；`PerfOverlay.tsx` 加 `useTranslation()`，6 個可見字串（敵人／塔／子彈／收集中...／每幀總耗時／視窗）改走 i18n。commit `f30d6be`、`f9f9277`，CI run `53267306750` success。
 
 
