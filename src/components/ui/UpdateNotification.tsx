@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CelebrationIcon, XIcon, DownloadIcon, RefreshIcon } from '@/components/ui/Icons';
 import { playUiHover } from '@/services/audioService';
+import { useTranslation } from '@/i18n';
 import { Btn, Deck, IconBtn, Num } from '@/components/hl';
 import {
   APP_VERSION,
@@ -23,6 +24,7 @@ import {
 } from '@/services/updateService';
 
 export default function UpdateNotification() {
+  const { t } = useTranslation();
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [visible, setVisible] = useState(false);
   const [installProgress, setInstallProgress] = useState<UpdateInstallProgress>({
@@ -65,9 +67,9 @@ export default function UpdateNotification() {
     try {
       await installPendingUpdate(setInstallProgress);
     } catch {
-      setInstallProgress({ phase: 'error', percent: 0, errorMessage: '安裝失敗，請改用手動下載' });
+      setInstallProgress({ phase: 'error', percent: 0, errorMessage: t.content.updateNotification.installFailed });
     }
-  }, [updateInfo]);
+  }, [updateInfo, t]);
 
   const handleIgnore = () => {
     if (updateInfo) setIgnoredVersion(updateInfo.latestVersion);
@@ -99,10 +101,10 @@ export default function UpdateNotification() {
               <div className="min-w-0 flex-1">
                 <div className="arc-label text-[var(--arc-gold)]">update / available</div>
                 <h3 className="arc-title mt-1 truncate text-[15px] font-semibold leading-tight text-[var(--arc-ink)]">
-                  發現新版本
+                  {t.content.updateNotification.foundNewVersion}
                 </h3>
                 <p className="mt-0.5 truncate font-mono text-[9.5px] uppercase tracking-[0.06em] text-[var(--arc-ink-4)]">
-                  {canInstallInApp ? '可遊戲內更新' : 'Guagua TD 更新'}
+                  {canInstallInApp ? t.content.updateNotification.canInstallInApp : t.content.updateNotification.githubUpdate}
                 </p>
               </div>
               {!isInstalling && (
@@ -135,7 +137,7 @@ export default function UpdateNotification() {
                   <div className="flex items-baseline justify-between">
                     <span className="arc-label flex items-center gap-1.5">
                       <RefreshIcon className="h-3 w-3 animate-spin text-[var(--arc-gold)]" />
-                      {installProgress.phase === 'installing' ? '正在安裝…' : '正在下載…'}
+                      {installProgress.phase === 'installing' ? t.content.updateNotification.installing : t.content.updateNotification.downloading}
                     </span>
                     <Num
                       value={`${installProgress.percent}%`}
@@ -171,7 +173,7 @@ export default function UpdateNotification() {
                     onClick={handleInstall}
                     onMouseEnter={() => playUiHover()}
                   >
-                    {canInstallInApp ? '立即更新' : '下載更新'}
+                    {canInstallInApp ? t.content.updateNotification.updateNow : t.content.updateNotification.downloadUpdate}
                   </Btn>
                   <Btn
                     variant="line"
@@ -180,7 +182,7 @@ export default function UpdateNotification() {
                     onClick={handleIgnore}
                     onMouseEnter={() => playUiHover()}
                   >
-                    忽略
+                    {t.content.updateNotification.ignore}
                   </Btn>
                 </div>
               )}
@@ -193,7 +195,7 @@ export default function UpdateNotification() {
                   className="mt-2"
                   onClick={() => openDownloadPage(updateInfo.downloadUrl)}
                 >
-                  改為瀏覽器下載
+                  {t.content.updateNotification.browserDownload}
                 </Btn>
               )}
             </div>
