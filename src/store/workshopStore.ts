@@ -8,7 +8,8 @@
 // 刪除一律「先問引用」：專案引用中的資產不給刪，並回 i18n key 讓 UI 顯示原因。
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type {
   WorkshopArtAsset,
   WorkshopArtData,
@@ -380,6 +381,7 @@ export const useWorkshopStore = create<WorkshopStore>()(
     }),
     {
       name: 'guagua-workshop',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       version: 1,
       partialize: (state) => ({
         projects: state.projects,
