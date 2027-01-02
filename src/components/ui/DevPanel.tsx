@@ -504,18 +504,18 @@ const DevStatusBar = () => {
   const autoBattleEnabled = useGameStore((s) => s.autoBattleEnabled);
 
   const indicators: StatusIndicator[] = [
-    { id: 'money', label: '$∞', icon: <CoinIcon className="h-3 w-3" />, active: infiniteMoney, accent: 'amber', title: '無限金錢' },
-    { id: 'hp', label: 'HP∞', icon: <HeartIcon className="h-3 w-3" />, active: infiniteHealth, accent: 'rose', title: '無限生命' },
-    { id: 'god', label: 'GOD', icon: <ShieldIcon className="h-3 w-3" />, active: godMode, accent: 'emerald', title: '上帝模式' },
-    { id: 'maxlv', label: 'MAX', icon: <LightningIcon className="h-3 w-3" />, active: maxTowerLevel, accent: 'purple', title: '新塔自動滿級' },
-    { id: 'free', label: 'FREE', icon: <BrainIcon className="h-3 w-3" />, active: freeUpgrades, accent: 'purple', title: '免費升級' },
-    { id: 'ai', label: 'AI', icon: <RobotIcon className="h-3 w-3" />, active: autoBattleEnabled, accent: 'emerald', title: 'AI 自動戰鬥' },
-    { id: 'fps', label: 'FPS', icon: <LightningIcon className="h-3 w-3" />, active: showFPS, accent: 'cyan', title: '顯示 FPS' },
-    { id: 'perf', label: 'PERF', icon: <LightningIcon className="h-3 w-3" />, active: showPerfMonitor, accent: 'amber', title: '效能監視器' },
-    { id: 'grid', label: 'GRID', icon: <MapIcon className="h-3 w-3" />, active: showGrid, accent: 'emerald', title: '顯示網格' },
-    { id: 'path', label: 'PATH', icon: <MapIcon className="h-3 w-3" />, active: showPath, accent: 'emerald', title: '顯示路徑' },
-    { id: 'hit', label: 'HIT', icon: <EyeIcon className="h-3 w-3" />, active: showHitboxes, accent: 'cyan', title: '顯示碰撞框' },
-    { id: 'scene', label: testScene ?? '', icon: <GearIcon className="h-3 w-3" />, active: !!testScene, accent: 'purple', title: testScene ? '場景測試：' + testScene : '' },
+    { id: 'money', label: '$∞', icon: <CoinIcon className="h-3 w-3" />, active: infiniteMoney, accent: 'amber', title: t.content.devStatusBar.infiniteMoney },
+    { id: 'hp', label: 'HP∞', icon: <HeartIcon className="h-3 w-3" />, active: infiniteHealth, accent: 'rose', title: t.content.devStatusBar.infiniteHealth },
+    { id: 'god', label: 'GOD', icon: <ShieldIcon className="h-3 w-3" />, active: godMode, accent: 'emerald', title: t.content.devStatusBar.godMode },
+    { id: 'maxlv', label: 'MAX', icon: <LightningIcon className="h-3 w-3" />, active: maxTowerLevel, accent: 'purple', title: t.content.devStatusBar.maxTowerLevel },
+    { id: 'free', label: 'FREE', icon: <BrainIcon className="h-3 w-3" />, active: freeUpgrades, accent: 'purple', title: t.content.devStatusBar.freeUpgrades },
+    { id: 'ai', label: 'AI', icon: <RobotIcon className="h-3 w-3" />, active: autoBattleEnabled, accent: 'emerald', title: t.content.devStatusBar.aiAutoBattle },
+    { id: 'fps', label: 'FPS', icon: <LightningIcon className="h-3 w-3" />, active: showFPS, accent: 'cyan', title: t.content.devStatusBar.showFps },
+    { id: 'perf', label: 'PERF', icon: <LightningIcon className="h-3 w-3" />, active: showPerfMonitor, accent: 'amber', title: t.content.devStatusBar.perfMonitor },
+    { id: 'grid', label: 'GRID', icon: <MapIcon className="h-3 w-3" />, active: showGrid, accent: 'emerald', title: t.content.devStatusBar.showGrid },
+    { id: 'path', label: 'PATH', icon: <MapIcon className="h-3 w-3" />, active: showPath, accent: 'emerald', title: t.content.devStatusBar.showPath },
+    { id: 'hit', label: 'HIT', icon: <EyeIcon className="h-3 w-3" />, active: showHitboxes, accent: 'cyan', title: t.content.devStatusBar.showHitboxes },
+    { id: 'scene', label: testScene ?? '', icon: <GearIcon className="h-3 w-3" />, active: !!testScene, accent: 'purple', title: testScene ? t.content.devStatusBar.sceneTest.replace('{scene}', testScene) : '' },
   ];
 
   const activeIndicators = indicators.filter((ind) => ind.active);
