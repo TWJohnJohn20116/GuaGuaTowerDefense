@@ -298,5 +298,6 @@ export type EngineEvent =
 - P4 進度（round 5）：補引擎行為測試 `src/test/enemyStep.test.ts`（4 個 case）與 `src/test/projectileStep.test.ts`（3 個 case）；`updateTowers.ts` 本輪評估後未動（中途 `set` 與 `upgradeTower` 的行為細節需先釐清，見下）。
 - P4 進度（round 6）：`src/engine/towerStep.ts`（625 行）已從 `updateTowers.ts` 原樣抽出，ctx 帶 towers／enemies／projectiles／money／playerSkillStates／now／deltaTime／matchModifiers／activeProtocol／scriptTowerMods／gameSpeed 與 addDamageText／addImpactParticles／addShake／towerFired／towerDamaged／towerKilled／tutorialWantsSlow；回傳 income／autoUpgrade／tutorialSlow／enemyInRange／hasNewProjectilesThisFrame，orchestrator 依原順序套用（收入 set → upgradeTower → 教學降速 → 最終 set）。`updateTowers.ts` 縮成 42 行。至此 `src/store/gameLoop/**` 四個模擬檔全部變成 orchestrator（removeEnemy 28、updateEnemies 32、updateTowers 42、updateProjectiles 123 行）。
 - P4 進度（round 7）：補 `src/test/towerStep.test.ts`（5 個 case）；`towerStep` 的行為測試完成。
-- P4 尚未做：`stepMatch` 世界模型與 `MatchWorld` 型別（把四個 step 串成一幀）、效能基線（bench／p95／stage avg／canvas 次數／冷卻比值）。
+- P4 尚未做：`stepMatch` 世界模型與 `MatchWorld` 型別（把四個 step 串成一幀）；`perfMonitor` stage avg、StressTestHud p95、canvas 次數、冷卻比值尚未量。
+- 效能基線（round 8）：`docs/research/2027-01-02-perf-baseline.md` 建立，來源 run `53264125783`（workflow_dispatch，main @ 6cd4203）：主 chunk 858,192 bytes（72.7%，較 P1 的 856,203 +1,989 bytes）；183 個測試檔／1,390 個測試全過；`test:bench`（Vitest 134.05s）legacy vs utility 完整數字（wavesSurvived 67 vs 80、msPerTick 0.3457 vs 1.7714、utilityOverLegacyWall 5.123、calibMs 3.24）。commit `c68299a`。
 
