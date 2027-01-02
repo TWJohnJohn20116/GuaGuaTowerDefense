@@ -19,7 +19,7 @@ import { hasEnemyAbility } from '@/data/gameData/enemyAbilities';
 import { applyBallistaRoot, applyCannonStun, applyFrostbite, applyLaserExposed, applyLightningWeakness, applyMachineSilence, applyShotgunBleed, applySniperMark, applyWindFear, getAntiAirMult, getBleedHuntMult, getExecuteMult, getFearHuntMult, getFocusFireMult, getFreezeHuntMult, getLaserHuntMult, getPinnedMult, getSilenceHuntMult, getStunCrushMult, getToxinHuntMult, getTowerHitDamageOpts, getWeaknessHuntMult } from '@/data/combatStatus';
 // 單顆投射物在本幀更新時的共享上下文（每幀建立一次，傳給各處理函式）
 // addDamage / checkKill 為外層閉包，確保 someEnemyTookDamage 與統計 Map 仍由 createUpdateProjectiles 持有
-export export interface ProjStepCtx {
+export interface ProjStepCtx {
   now: number;
   deltaTime: number;
   updatedEnemies: Enemy[];
