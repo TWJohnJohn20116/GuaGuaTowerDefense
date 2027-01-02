@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { KeyAction, KeyBindings } from '@/types/game';
 import { DEFAULT_KEY_BINDINGS, getSavedGameSpeed, saveGameSpeed } from './gameStoreUtils';
+import { saveEnvelopeStorage } from './saveEnvelope';
 
 export interface PrefsState {
   soundEnabled: boolean;
@@ -52,7 +53,7 @@ export const usePrefsStore = create<PrefsState>()(
     }),
     {
       name: 'guagua-game-prefs',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       partialize: (state) => ({
         soundEnabled: state.soundEnabled,
         musicEnabled: state.musicEnabled,
