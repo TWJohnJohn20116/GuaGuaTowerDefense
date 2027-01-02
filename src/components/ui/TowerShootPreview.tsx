@@ -99,7 +99,7 @@ const TowerShootPreview = ({
   height = 100,
   level = 1,
 }: TowerShootPreviewProps) => {
-  const { t } = useTranslation();
+  const { t: tr } = useTranslation();
   const params = useMemo(() => {
     if (custom) {
       const towerType = custom.modelType || 'basic';
@@ -546,15 +546,15 @@ const TowerShootPreview = ({
 
     // Label
     const labelMap: Record<AttackType, string> = {
-      projectile: t.content.towerShootPreview.projectile, laser: t.content.towerShootPreview.laser, lightning: t.content.towerShootPreview.lightning,
-      flame: t.content.towerShootPreview.flame, wind: t.content.towerShootPreview.wind, none: t.content.towerShootPreview.none,
+      projectile: tr.content.towerShootPreview.projectile, laser: tr.content.towerShootPreview.laser, lightning: tr.content.towerShootPreview.lightning,
+      flame: tr.content.towerShootPreview.flame, wind: tr.content.towerShootPreview.wind, none: tr.content.towerShootPreview.none,
     };
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
     ctx.fillText(labelMap[attackType], width - 6, height - 4);
 
-  }, [params, width, height, level, t]);
+  }, [params, width, height, level, tr]);
 
   useEffect(() => {
     let running = true;
