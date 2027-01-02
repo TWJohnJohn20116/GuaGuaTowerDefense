@@ -249,7 +249,7 @@ export type EngineEvent =
 3. **`components/hl` 退役**（P5）——推薦做，但排最後，因為它被 20+ 檔 import。
 4. **效能門檻數值**——推薦照 §6.3：回退上限 10%、P4 目標壓測 p95 −20%／stage 總 avg −25%、主 chunk 不增加。若你覺得太鬆或太緊，直接改數字。
 
-下一步：P1 已落地並經 CI 驗證（見 §9），接著進 P2（事件匯流排＋去 meta／服務依賴）。
+下一步：P1、P2 已落地並經 CI 驗證（見 §9）。P3（拆 store＋單一存檔信封）、P4（headless 引擎）、P5（UI／i18n／砍除）尚未開始。
 
 ---
 
@@ -264,9 +264,14 @@ export type EngineEvent =
 | `5825caa` | refactor(store)：updateTowers 改讀 `matchModifiers` | 同上 |
 | `c96ef27` | test(store)：matchModifiers 5 個行為 case | **run 53260270619 success**（static＋6 片測試全綠；bench／summary 如預期 skipped） |
 | `2dde9cd` | ci(guards)：新增 `scripts/ci/boundaries.mjs` | 本機執行：掃 7 檔、違規 8 條、持平、exit 0 |
-| `028e67c` | ci(workflow)：靜態 job 加入邊界棘輪步驟 | 推送後 GitHub runner 佇塞（run 53260438814 pending、舊 run 卡 in_progress），尚未取得結論 |
+| `028e67c` | ci(workflow)：靜態 job 加入邊界棘輪步驟 | **run 53260438814 success**（含邊界棘輪步驟） |
+| `0f3660d` | docs(research)：藍圖同步 P1 落地內容與執行紀錄 | 純文件 |
+| `4d2a579` | (不可分) refactor(store)：新增 `loopEvents.ts`（LoopEventSink）＋`gameLoopBridge.ts`；`removeEnemy`／`updateTowers`／`updateProjectiles` 改呼叫 `loopSink`；`gameStore.ts` 匯入 bridge | 併入 run 53261463806 |
+| `fecb790` | ci(guards)：邊界棘輪基準 8 → 0 | 同上 |
+| `6fc700f` | test(store)：`loopEvents.test.ts`（no-op／轉發／bridge 接線） | **run 53261463806 success**（static＋6 片測試全綠） |
 
 - 效能：主 chunk 實測 856,203 bytes / 預算 1,180,000（72.6%），來源 run 53260270619 的「打包體積預算」步驟。
+- P2：`scripts/ci/boundaries.mjs` 基準已降為 0（gameLoop 對 store／services 的 import 0 條）；模擬層副作用（音效／統計／成就／教學）全部走 `LoopEventSink`，由 `gameLoopBridge.ts` 接線，預設 no-op。
 - 已知瑕疵：`bdbacfd`～`c96ef27` 的 commit 訊息把換行寫成字面 `\n`（`printf '%s'` 不解析跳脫），已 push，不 amend。
 - 工作樹另有別人的未提交改動（23 個 modified＋`src/utils/clamp.ts`），本輪未 commit、未還原。
 
