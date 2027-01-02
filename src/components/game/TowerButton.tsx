@@ -63,8 +63,8 @@ function CostBadge({
     <span
       className={`${BD_NUM} inline-flex items-center gap-1 rounded-[2px] border px-1 py-0.5 ${
         cannotAfford
-          ? 'border-[var(--bd-alarm)] text-[var(--bd-alarm)]'
-          : 'border-[var(--bd-line-strong)] text-[var(--bd-caution)]'
+          ? 'border-[var(--cn-alarm-text)] text-[var(--cn-alarm-text)]'
+          : 'border-[var(--cn-line)] text-[var(--cn-caution-text)]'
       } ${sizeClass} ${className}`}
     >
       <CoinIcon className="h-2.5 w-2.5 shrink-0" />
@@ -195,7 +195,7 @@ export const TowerButton = ({
 
           {displayMode !== 'compact' && (
             <>
-              <div className={`${sizeCfg.nameSize} w-full truncate text-center font-medium leading-tight text-[var(--bd-ink)]`}>
+              <div className={`${sizeCfg.nameSize} w-full truncate text-center font-medium leading-tight text-[var(--cn-ink)]`}>
                 {towerData.name}
               </div>
               <CostBadge
@@ -207,17 +207,17 @@ export const TowerButton = ({
           )}
 
           {displayMode === 'detailed' && (
-            <div className="grid w-full grid-cols-3 gap-px bg-[var(--bd-line)]">
+            <div className="grid w-full grid-cols-3 gap-px bg-[var(--cn-line-soft)]">
               {[
                 { label: t.game.towerTooltipDamage, value: String(towerData.damage) },
                 { label: t.game.towerTooltipRange, value: String(towerData.range) },
                 { label: t.game.towerTooltipDps, value: dps },
               ].map((cell) => (
-                <span key={cell.label} className="flex flex-col items-center bg-[var(--bd-floor)] px-0.5 py-0.5">
-                  <span className="font-mono text-[7.5px] uppercase tracking-[0.06em] text-[var(--bd-ink-4)]">
+                <span key={cell.label} className="flex flex-col items-center bg-[var(--cn-paper-2)] px-0.5 py-0.5">
+                  <span className="font-mono text-[7.5px] uppercase tracking-[0.06em] text-[var(--cn-ink-4)]">
                     {cell.label}
                   </span>
-                  <span className="font-mono text-[9px] font-semibold tabular-nums text-[var(--bd-ink-2)]">
+                  <span className="font-mono text-[9px] font-semibold tabular-nums text-[var(--cn-ink-2)]">
                     {cell.value}
                   </span>
                 </span>
@@ -228,7 +228,7 @@ export const TowerButton = ({
 
         {isModContent && (
           <span
-            className="absolute -right-px -top-px flex h-4 items-center rounded-[2px] border border-[var(--bd-line-strong)] bg-[var(--bd-floor)] px-1 font-mono text-[8px] uppercase tracking-[0.06em] text-[var(--bd-ink-3)]"
+            className="absolute -right-px -top-px flex h-4 items-center rounded-[2px] border border-[var(--cn-line)] bg-[var(--cn-paper-2)] px-1 font-mono text-[8px] uppercase tracking-[0.06em] text-[var(--cn-ink-3)]"
             title={towerData.modName ?? 'MOD'}
           >
             <PuzzleIcon className="h-2 w-2" />
@@ -242,7 +242,7 @@ export const TowerButton = ({
         )}
 
         {cannotAfford && !isLocked && (
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--bd-alarm)]" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--cn-alarm-text)]" />
         )}
       </button>
 
@@ -259,13 +259,13 @@ export const TowerButton = ({
               transition={{ duration: 0.12 }}
             >
               <div className="mb-2 flex items-start gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] border border-[var(--bd-line)] bg-[var(--bd-floor)]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] border border-[var(--cn-line-soft)] bg-[var(--cn-paper-2)]">
                   <TowerPreview towerId={towerId} size={26} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className={`${BD_NUM} truncate text-[13px] text-[var(--bd-ink)]`}>{towerData.name}</div>
+                  <div className={`${BD_NUM} truncate text-[13px] text-[var(--cn-ink)]`}>{towerData.name}</div>
                   {isModContent && towerData.modName && (
-                    <div className="mt-0.5 flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.06em] text-[var(--bd-ink-3)]">
+                    <div className="mt-0.5 flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.06em] text-[var(--cn-ink-3)]">
                       <PuzzleIcon className="h-2.5 w-2.5 shrink-0" />
                       <span className="truncate">{towerData.modName}</span>
                     </div>
@@ -277,8 +277,8 @@ export const TowerButton = ({
                 <p
                   className={`mb-2 border-l-2 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.06em] ${
                     cannotAfford
-                      ? 'border-[var(--bd-caution)] text-[var(--bd-caution)]'
-                      : 'border-[var(--bd-alarm)] text-[var(--bd-alarm)]'
+                      ? 'border-[var(--cn-caution-text)] text-[var(--cn-caution-text)]'
+                      : 'border-[var(--cn-alarm-text)] text-[var(--cn-alarm-text)]'
                   }`}
                 >
                   {lockReason}
@@ -286,10 +286,10 @@ export const TowerButton = ({
               )}
 
               {towerData.description && (
-                <p className="mb-2.5 text-[10.5px] leading-relaxed text-[var(--bd-ink-3)]">{towerData.description}</p>
+                <p className="mb-2.5 text-[10.5px] leading-relaxed text-[var(--cn-ink-3)]">{towerData.description}</p>
               )}
 
-              <div className="border-t border-[var(--bd-line)]">
+              <div className="border-t border-[var(--cn-line-soft)]">
                 {[
                   { label: t.game.towerTooltipDamage, value: String(towerData.damage) },
                   { label: t.game.towerTooltipRange, value: String(towerData.range) },
@@ -299,14 +299,14 @@ export const TowerButton = ({
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="flex items-baseline justify-between border-b border-[var(--bd-line)] py-1 last:border-b-0"
+                    className="flex items-baseline justify-between border-b border-[var(--cn-line-soft)] py-1 last:border-b-0"
                   >
                     <span className={BD_LABEL}>{stat.label}</span>
                     <span
                       className={`${BD_NUM} text-[11px] ${
                         stat.label === t.game.towerTooltipPrice && cannotAfford
-                          ? 'text-[var(--bd-alarm)]'
-                          : 'text-[var(--bd-ink)]'
+                          ? 'text-[var(--cn-alarm-text)]'
+                          : 'text-[var(--cn-ink)]'
                       }`}
                     >
                       {stat.value}
@@ -316,16 +316,16 @@ export const TowerButton = ({
               </div>
 
               {(towerData.slowEffect || towerData.poisonEffect || towerData.splash || towerData.lightningEffect) && (
-                <div className="mt-2 border-t border-[var(--bd-line)] pt-2">
+                <div className="mt-2 border-t border-[var(--cn-line-soft)] pt-2">
                   <div className={`${BD_LABEL} mb-1.5`}>{t.game.towerTooltipSpecialEffects}</div>
                   <div className="flex flex-wrap gap-1">
                     {towerData.slowEffect && (
-                      <span className="rounded-[2px] border border-[var(--bd-line)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--bd-info)]">
+                      <span className="rounded-[2px] border border-[var(--cn-line-soft)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--cn-reach-text)]">
                         {t.game.slow}
                       </span>
                     )}
                     {towerData.poisonEffect && (
-                      <span className="rounded-[2px] border border-[var(--bd-line)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--bd-vital)]">
+                      <span className="rounded-[2px] border border-[var(--cn-line-soft)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--cn-vital-text)]">
                         {t.game.poisonDmg}
                       </span>
                     )}
