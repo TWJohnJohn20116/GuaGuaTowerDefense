@@ -74,5 +74,8 @@ describe('stepMatch', () => {
       makeCtx({ tutorialWantsSlow: () => true }),
     );
     expect(result.tutorialSlow).toBe(true);
+    expect(result.towerTutorialSlow).toBe(true);
+    // tower 步驟已把 gameSpeed 降為 1 餵給 projectile 步驟 → 不會重複觸發
+    expect(result.projectileTutorialSlow).toBe(false);
   });
 });
