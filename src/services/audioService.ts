@@ -2,7 +2,7 @@
  * 音效播放引擎
  * 檔案優先（public/sounds/*.wav），404 或播放失敗時 fallback 程序化 SFX
  */
-import type { GameStore } from '@/store/gameStoreTypes';
+import type { PrefsState } from '@/store/prefsStore';
 import type { SfxType } from '@/store/settingsStore';
 import type { TowerType } from '@/types/game';
 import {
@@ -82,7 +82,7 @@ async function probeSoundFiles(): Promise<void> {
   );
 }
 
-type AudioPrefs = Pick<GameStore, 'soundEnabled' | 'soundVolume'>;
+type AudioPrefs = Pick<PrefsState, 'soundEnabled' | 'soundVolume'>;
 
 /** 這個執行環境有沒有 Web Audio（jsdom 沒有，Tauri/Chromium 有） */
 const hasWebAudio = (): boolean =>
