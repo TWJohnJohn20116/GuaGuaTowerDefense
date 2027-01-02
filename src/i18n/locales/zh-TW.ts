@@ -5643,6 +5643,18 @@ export const zhTW = {
       decrease: '減',
       increase: '加',
     },
+    updateNotification: {
+      installFailed: '安裝失敗，請改用手動下載',
+      foundNewVersion: '發現新版本',
+      canInstallInApp: '可遊戲內更新',
+      githubUpdate: 'Guagua TD 更新',
+      installing: '正在安裝…',
+      downloading: '正在下載…',
+      updateNow: '立即更新',
+      downloadUpdate: '下載更新',
+      ignore: '忽略',
+      browserDownload: '改為瀏覽器下載',
+    },
     perfOverlay: {
       enemies: '敵人',
       towers: '塔',
