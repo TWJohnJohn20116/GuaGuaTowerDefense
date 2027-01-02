@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import { DEFAULT_THEME_ID, isThemeId, type ThemeId } from '@/data/themeData';
 
 type VisualSettingKey = 'animationsEnabled' | 'showTowerRange' | 'screenShake' | 'showDamageNumbers' | 'showHealthBars' | 'bloomEnabled';
@@ -259,6 +260,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'guagua-settings',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       partialize: (state) => ({
         visual: state.visual,
         gameplay: state.gameplay,
