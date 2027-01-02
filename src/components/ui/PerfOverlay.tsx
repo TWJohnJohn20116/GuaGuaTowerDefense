@@ -3,6 +3,7 @@ import { getSnapshot, type PerfSnapshot } from '@/utils/perfMonitor';
 import { useDevStore } from '@/store/devStore';
 import { useGameStore } from '@/store/gameStore';
 import { Num } from '@/components/hl';
+import { useTranslation } from '@/i18n';
 
 const POLL_MS = 250;
 
@@ -21,6 +22,7 @@ const colorForAvg = (avg: number): string => {
 };
 
 export const PerfOverlay = () => {
+  const { t } = useTranslation();
   const show = useDevStore((s) => s.showPerfMonitor);
   // 只訂閱 length（避免每幀因 array reference 變動而重渲染；PerfOverlay 已用 250ms poll 自行刷新）
   const enemyCount = useGameStore((s) => s.enemies.length);
@@ -49,9 +51,9 @@ export const PerfOverlay = () => {
         <Num value={`${fps} fps`} tone="vital" size="sm" />
       </div>
       <div className="grid grid-cols-3 gap-x-2 text-[10px] text-nordic-muted mb-1.5">
-        <div>敵人 <span className="text-[var(--arc-ink)]">{enemyCount}</span></div>
-        <div>塔 <span className="text-[var(--arc-ink)]">{towerCount}</span></div>
-        <div>子彈 <span className="text-[var(--arc-ink)]">{projectileCount}</span></div>
+        <div>{t.content.perfOverlay.enemies} <span className="text-[var(--arc-ink)]">{enemyCount}</span></div>
+        <div>{t.content.perfOverlay.towers} <span className="text-[var(--arc-ink)]">{towerCount}</span></div>
+        <div>{t.content.perfOverlay.projectiles} <span className="text-[var(--arc-ink)]">{projectileCount}</span></div>
       </div>
       <div className="border-t border-[rgba(56,224,143,0.38)] pt-1.5">
         <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 text-[10px] text-nordic-muted/80 mb-1">
@@ -61,7 +63,7 @@ export const PerfOverlay = () => {
           <span className="text-right">n</span>
         </div>
         {entries.length === 0 ? (
-          <div className="text-nordic-muted/60 italic text-[10px] py-1">收集中...</div>
+          <div className="text-nordic-muted/60 italic text-[10px] py-1">{t.content.perfOverlay.collecting}</div>
         ) : (
           entries.map(([name, s]) => (
             <div key={name} className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 text-[10px]">
@@ -75,11 +77,11 @@ export const PerfOverlay = () => {
       </div>
       <div className="border-t border-[rgba(56,224,143,0.38)] pt-1.5 mt-1.5 text-[10px]">
         <div className="flex justify-between">
-          <span className="text-nordic-muted">每幀總耗時</span>
+          <span className="text-nordic-muted">{t.content.perfOverlay.totalPerFrame}</span>
           <span className={colorForAvg(avgLoopMsPerFrame)}>{formatMs(avgLoopMsPerFrame)}ms</span>
         </div>
         <div className="flex justify-between text-nordic-muted/60">
-          <span>視窗</span>
+          <span>{t.content.perfOverlay.window}</span>
           <span>{snapshot.windowMs.toFixed(0)}ms / {snapshot.framesInWindow} frames</span>
         </div>
       </div>
