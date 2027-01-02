@@ -1,7 +1,8 @@
 // 回放系統 (Replay) Store
 // 每 1 秒紀錄一個快照,遊戲結束時可儲存為 replay 並回看
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type { GameDifficulty, DifficultyModifiers } from '@/types/game';
 
 // 輕量版實體(僅含畫面所需資訊)
@@ -356,6 +357,7 @@ export const useReplayStore = create<ReplayStore>()(
     }),
     {
       name: STORAGE_KEY,
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       partialize: (state) => ({ replays: state.replays }),
     }
   )
