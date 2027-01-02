@@ -55,8 +55,12 @@ export interface MatchStepResult {
   income: { money: number; towers: Tower[] } | null;
   /** 自動升級（orchestrator 呼叫 upgradeTower(tower, path)） */
   autoUpgrade: { tower: Tower; path: UpgradePath } | null;
-  /** 教學要求降速（orchestrator setGameSpeed(1)） */
+  /** 教學要求降速（任一階段）：orchestrator 依來源套用 */
   tutorialSlow: boolean;
+  /** tower 步驟要求降速：orchestrator set({ gameSpeed: 1 })（不持久化，與現行 updateTowers 一致） */
+  towerTutorialSlow: boolean;
+  /** projectile 步驟要求降速：orchestrator setGameSpeed(1)（會持久化，與現行 updateProjectiles 一致） */
+  projectileTutorialSlow: boolean;
   /** 是否有敵人進入任何塔射程（原 loopFlags.enemyInRange） */
   enemyInRange: boolean;
   /** 本幀是否有塔開火（原 loopFlags.hasNewProjectilesThisFrame） */
@@ -103,6 +107,9 @@ export function stepMatch(world: MatchWorld, ctx: MatchStepCtx): MatchStepResult
   });
 
   // 3) 投射物（本幀旗標＝塔步驟算出的值，與現行 loopFlags 時序一致）
+  // 現行流程中 updateTowers 的教學降速會先 set({ gameSpeed: 1 })，updateProjectiles 讀到的是 1、不再重複觸發；
+  // 這裡把同一個「降速後」的 gameSpeed 餵給投射物步驟，保持時序等價。
+  const gameSpeedForProjectiles = towerResult.tutorialSlow ? 1 : world.gameSpeed;
   const projectileResult = stepProjectileFrame({
     projectiles: towerResult.projectiles,
     enemies: towerResult.enemies,
@@ -113,7 +120,7 @@ export function stepMatch(world: MatchWorld, ctx: MatchStepCtx): MatchStepResult
     deltaTime: ctx.deltaTime,
     hasNewProjectilesThisFrame: towerResult.hasNewProjectilesThisFrame,
     enemyInRange: towerResult.enemyInRange,
-    gameSpeed: world.gameSpeed,
+    gameSpeed: gameSpeedForProjectiles,
     addDamageText: ctx.addDamageText,
     addStatusText: ctx.addStatusText,
     addImpactParticles: ctx.addImpactParticles,
@@ -134,6 +141,8 @@ export function stepMatch(world: MatchWorld, ctx: MatchStepCtx): MatchStepResult
     income: towerResult.income,
     autoUpgrade: towerResult.autoUpgrade,
     tutorialSlow: towerResult.tutorialSlow || projectileResult.tutorialSlow,
+    towerTutorialSlow: towerResult.tutorialSlow,
+    projectileTutorialSlow: projectileResult.tutorialSlow,
     enemyInRange: towerResult.enemyInRange,
     hasNewProjectilesThisFrame: towerResult.hasNewProjectilesThisFrame,
   };
