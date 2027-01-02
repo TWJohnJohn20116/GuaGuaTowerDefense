@@ -287,6 +287,7 @@ export type EngineEvent =
 | `8ae425f` | test(engine)：`projectileStep.test.ts`（3 個 case：直接命中扣血＋addDamage、目標消失續飛、逾時移除） | **run 53263408306 success** |
 | `8da256e` | (不可分) refactor(engine)：新增 `src/engine/towerStep.ts`（從 `updateTowers.ts` 原樣搬出塔規則；ctx 帶資料＋回呼；回傳 `income`／`autoUpgrade`／`tutorialSlow`／`enemies`／`projectiles`／`enemyInRange`／`hasNewProjectilesThisFrame`）；`updateTowers.ts` 縮成 42 行 orchestrator，依原順序套用副作用 | **run 53263816961 success** |
 | `902f1ce` | test(engine)：`towerStep.test.ts`（5 個 case：冷卻中只轉向不發射、冷卻結束開火＋towerFired＋enemyInRange、無敵人 enemyInRange false、錢塔 income、教學降速） | **run 53263983714 success** |
+| `5b96407` | (不可分) refactor(engine)：新增 `src/engine/projectileFrame.ts`（從 `updateProjectiles.ts` orchestrator 主體搬到 engine：id→index 表、spatialHash、逐顆 `stepProjectile`、塔傷害／擊殺彙總、教學降速判定、選中塔更新）；`updateProjectiles.ts` 縮成 40 行 orchestrator | **run 53264613092 success** |
 
 - 效能：主 chunk 實測 856,203 bytes / 預算 1,180,000（72.6%），來源 run 53260270619 的「打包體積預算」步驟。
 - P2：`scripts/ci/boundaries.mjs` 基準已降為 0（gameLoop 對 store／services 的 import 0 條）；模擬層副作用（音效／統計／成就／教學）全部走 `LoopEventSink`，由 `gameLoopBridge.ts` 接線，預設 no-op。
@@ -300,4 +301,6 @@ export type EngineEvent =
 - P4 進度（round 7）：補 `src/test/towerStep.test.ts`（5 個 case）；`towerStep` 的行為測試完成。
 - P4 尚未做：`stepMatch` 世界模型與 `MatchWorld` 型別（把四個 step 串成一幀）；`perfMonitor` stage avg、StressTestHud p95、canvas 次數、冷卻比值尚未量。
 - 效能基線（round 8）：`docs/research/2027-01-02-perf-baseline.md` 建立，來源 run `53264125783`（workflow_dispatch，main @ 6cd4203）：主 chunk 858,192 bytes（72.7%，較 P1 的 856,203 +1,989 bytes）；183 個測試檔／1,390 個測試全過；`test:bench`（Vitest 134.05s）legacy vs utility 完整數字（wavesSurvived 67 vs 80、msPerTick 0.3457 vs 1.7714、utilityOverLegacyWall 5.123、calibMs 3.24）。commit `c68299a`。
+- P4 進度（round 9）：`src/engine/projectileFrame.ts`（159 行）從 `updateProjectiles.ts` 抽出，ctx 帶 projectiles／enemies／towers／selectedTower／selectedPath／now／deltaTime／hasNewProjectilesThisFrame／enemyInRange／gameSpeed 與 addDamageText／addStatusText／addImpactParticles／addShake／towerDamaged／towerKilled／tutorialWantsSlow 回呼；回傳 `{ projectiles, enemies, towers, selectedTower, tutorialSlow }`。`updateProjectiles.ts` 縮成 40 行 orchestrator（教學降速呼叫 `setGameSpeed(1)`）。engine 層現在有可組合的 `stepEnemies`／`stepTowers`／`stepProjectileFrame` 三個整幀步驟，`stepMatch` 可直接串接。
+- P4 尚未做：`MatchWorld` 型別與 `stepMatch`（串接 stepEnemies → stepTowers → stepProjectileFrame 並回傳副作用）；`perfMonitor` stage avg、StressTestHud p95、canvas 次數、冷卻比值尚未量。
 
