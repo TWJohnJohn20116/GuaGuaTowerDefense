@@ -1,8 +1,8 @@
 /**
  * stepMatchFrame 壓力煙霧測試＋耗時記錄（非回歸門檻）
  *
- * 用中等規模場景（500 敵人 × 30 塔）跑 20 幀 stepMatchFrame：
- * 只斷言不拋錯、數值有限；並用 console.info 記錄每幀平均耗時（jsdom 數字僅供參考）。
+ * 用中等與較大規模場景跑 stepMatchFrame：
+ * 只斷言不拋錯、數值有限；並用 console.info 記錄每幀耗時的 avg／p95／max（jsdom 數字僅供參考）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
@@ -13,13 +13,9 @@ import { makeEnemy, makeTower } from '@/test/fixtures';
 import { DEFAULT_PATH, DIFFICULTY_MODIFIERS, PATHS } from '@/data/gameData';
 import type { Enemy, Tower } from '@/types/game';
 
-const ENEMY_COUNT = 500;
-const TOWER_COUNT = 30;
-const FRAMES = 20;
-
-const buildScene = () => {
+const buildScene = (enemyCount: number, towerCount: number) => {
   const enemies: Enemy[] = [];
-  for (let i = 0; i < ENEMY_COUNT; i++) {
+  for (let i = 0; i < enemyCount; i++) {
     enemies.push(makeEnemy({
       id: `e${i}`,
       x: (i % 50) / 5,
@@ -30,7 +26,7 @@ const buildScene = () => {
     }));
   }
   const towers: Tower[] = [];
-  for (let i = 0; i < TOWER_COUNT; i++) {
+  for (let i = 0; i < towerCount; i++) {
     towers.push(makeTower({
       id: `t${i}`,
       type: 'basic',
@@ -54,10 +50,30 @@ const buildScene = () => {
     scriptTowerMods: {},
     selectedTower: null,
     isGameOver: false,
-    enemiesRemaining: ENEMY_COUNT,
+    enemiesRemaining: enemyCount,
     currentWave: 1,
     difficultyModifiers: DIFFICULTY_MODIFIERS.normal,
   });
+};
+
+const percentile = (sorted: number[], p: number): number =>
+  sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
+
+const measure = (enemyCount: number, towerCount: number, frames: number) => {
+  buildScene(enemyCount, towerCount);
+  const frameMs: number[] = [];
+  for (let f = 0; f < frames; f++) {
+    const started = performance.now();
+    useGameStore.getState().stepMatchFrame(16);
+    frameMs.push(performance.now() - started);
+  }
+  const sorted = [...frameMs].sort((a, b) => a - b);
+  const avg = frameMs.reduce((sum, ms) => sum + ms, 0) / frames;
+  const s = useGameStore.getState();
+  expect(s.enemies.length).toBeLessThanOrEqual(enemyCount);
+  expect(Number.isFinite(s.money)).toBe(true);
+  expect(s.towers.every(t => Number.isFinite(t.rotation))).toBe(true);
+  console.info(`[stepMatchFrame] ${enemyCount}x${towerCount}: avg ${avg.toFixed(2)} · p95 ${percentile(sorted, 0.95).toFixed(2)} · max ${sorted[sorted.length - 1].toFixed(2)} ms/frame (jsdom, reference only)`);
 };
 
 describe('stepMatchFrame 壓力煙霧', () => {
@@ -68,15 +84,11 @@ describe('stepMatchFrame 壓力煙霧', () => {
     vi.restoreAllMocks();
   });
 
-  it(`${ENEMY_COUNT} 敵人 × ${TOWER_COUNT} 塔跑 ${FRAMES} 幀：不拋錯、數值有限`, () => {
-    buildScene();
-    const started = performance.now();
-    for (let f = 0; f < FRAMES; f++) useGameStore.getState().stepMatchFrame(16);
-    const msPerFrame = (performance.now() - started) / FRAMES;
-    const s = useGameStore.getState();
-    expect(s.enemies.length).toBeLessThanOrEqual(ENEMY_COUNT);
-    expect(Number.isFinite(s.money)).toBe(true);
-    expect(s.towers.every(t => Number.isFinite(t.rotation))).toBe(true);
-    console.info(`[stepMatchFrame] ${ENEMY_COUNT}x${TOWER_COUNT}: ${msPerFrame.toFixed(2)} ms/frame (jsdom, reference only)`);
+  it('500 敵人 × 30 塔 × 20 幀：不拋錯、數值有限', () => {
+    measure(500, 30, 20);
+  });
+
+  it('2000 敵人 × 50 塔 × 15 幀：不拋錯、數值有限', () => {
+    measure(2000, 50, 15);
   });
 });
