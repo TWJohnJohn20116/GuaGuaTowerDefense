@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type { TowerType, EnemyType } from '@/types/game';
 import type { StatsGameMode } from '@/store/statsGameMode';
 
@@ -651,6 +652,7 @@ export const useStatsStore = create<StatsStore>()(
     }),
     {
       name: 'stats-storage',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       partialize: (state) => ({
         gameHistory: state.gameHistory,
         personalBests: state.personalBests,
