@@ -314,3 +314,27 @@ export type EngineEvent =
 - 效能（round 16）：P4 接線後量測（run `53265687271`，main @ `176adef`）：主 chunk **862,078 bytes（73.1%）**，較 P1 的 856,203 增 +5,875 bytes（+0.69%），仍在 1.18 MB 預算內；單元測試 **186 檔／1,396 個全過**。已更新 `docs/research/2027-01-02-perf-baseline.md`（commit `ab764a8`）。仍未有 stage avg／p95／canvas 次數／冷卻比值的實測數字，因此**不宣稱效能提升**。
 - 守門（round 11）：`scripts/ci/boundaries.mjs` 加入引擎層邊界——`src/engine/**` 不得 import store 實作、`@/services/`、`@/components/`、`react`、`zustand`；只允許純工具／型別（`@/store/gameStoreUtils`、`gameStoreWindHelper`、`gameStoreTypes`、`gameLoop/pathHelpers`）。本機執行：掃 6 個 engine 檔、違規 0 條、exit 0；gameLoop 仍 0 條持平。commit `b20621e`，CI run `53264990872` success。
 
+---
+
+## 10. P5 審計與計畫（2027-01-02，round 17）
+
+### 10.1 現況量測（唯讀掃描）
+
+| 項目 | 數字 | 來源 |
+|---|---|---|
+| `components/hl` importers | 40 個檔（含 `hl/index.ts` 自身；其中 2 個是別人 WIP：`ReplayDetail.tsx`、`dev-panel/InfoSection.tsx`） | `ops_grep` |
+| components 含漢字行 | 100 個檔、3,581 行（含註解，非全部可見字串） | `ops_grep` `[\p{Han}]` |
+| i18n:check | 通過、無孤兒鍵；各語系覆蓋 75%–80.3%（zh-CN 78.3%、en／ja 80.3%） | `npm run i18n:check` |
+| token 類名使用 | `arc-*` 2,562 次／263 檔、`cn-*` 1,684 次／233 檔、`hl-*` 82 次／3 檔 | round 1 掃描 |
+
+### 10.2 分階段（每步可獨立 revert，動 UI 必跑 visual-check）
+
+- **P5a i18n 清理（低風險）**：先挑乾淨檔（非 dirty）把可見硬編碼中文改成 `t(...)`，新鍵只加 `zh-TW.ts`，每檔一個 commit，改完跑 `npm run i18n:check`。
+- **P5b `hl` 退役（中風險，需 `scripts/visual-check.mjs`＋看 `contact-sheet.png`）**：40 個 importer 分批從 `@/components/hl` 的 `Deck`／`Btn`／`Input`／`SegHead` 等遷移到 arc 元件；`ReplayDetail.tsx` 與 `dev-panel/InfoSection.tsx` 在別人 WIP 落地前不動。
+- **P5c token 收斂（低風險）**：`--bd-*`／`--cn-*`／`--arc-*`／`--hl-*` 別名整理成一層；不動視覺數值。
+
+### 10.3 前置阻塞
+
+- 工作樹仍有 23 個 modified WIP（含 `main.tsx`、`audioService.ts`、`musicService.ts`、`ReplayDetail.tsx`、`InfoSection.tsx` 等），P3 與 P5b 部分 importer 都踩到；WIP 被提交或收起前不動那些檔。
+
+
