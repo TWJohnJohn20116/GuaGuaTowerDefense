@@ -280,11 +280,13 @@ export type EngineEvent =
 | `875d3a6` | (不可分) refactor(engine)：新增 `src/engine/projectileStep.ts`（從 `updateProjectiles.ts` 原樣搬出第 15–459 行，匯出 `ProjStepCtx`／`stepProjectile`）；orchestrator 只留 ctx 建立、呼叫與統計寫回 | **run 53262181790 success** |
 | `a15978b` | (不可分) refactor(engine)：`ProjStepCtx` 以明確回呼（addDamageText／addStatusText／addImpactParticles／addShake／selectedPath）取代 `get`；engine 檔不再依賴 `GetState` | run 53262588373 failure（`export export interface` TS1030） |
 | `fc259a9` | fix(engine)：修正 `ProjStepCtx` 重複的 `export` 修飾符 | **run 53262702163 success** |
+| `d137e47` | (不可分) refactor(engine)：新增 `src/engine/enemyStep.ts`（從 `updateEnemies.ts` 原樣搬出敵人模擬規則，ctx 帶資料＋回呼，不再持有 GetState／SetState／loopFlags）；`updateEnemies.ts` 縮成 32 行 orchestrator | **run 53262886424 success** |
 
 - 效能：主 chunk 實測 856,203 bytes / 預算 1,180,000（72.6%），來源 run 53260270619 的「打包體積預算」步驟。
 - P2：`scripts/ci/boundaries.mjs` 基準已降為 0（gameLoop 對 store／services 的 import 0 條）；模擬層副作用（音效／統計／成就／教學）全部走 `LoopEventSink`，由 `gameLoopBridge.ts` 接線，預設 no-op。
 - 已知瑕疵：`bdbacfd`～`c96ef27` 的 commit 訊息把換行寫成字面 `\n`（`printf '%s'` 不解析跳脫），已 push，不 amend。
 - 工作樹另有別人的未提交改動（23 個 modified＋`src/utils/clamp.ts`），本輪未 commit、未還原。
 - P4 進度（round 2）：`src/engine/projectileStep.ts`（466 行）已從 `src/store/gameLoop/updateProjectiles.ts` 原樣抽出並去掉 `GetState` 依賴；`updateProjectiles.ts` 縮成 123 行 orchestrator（只建立 ctx、呼叫 `stepProjectile`、彙總統計與寫回 store）。
-- P4 尚未做：`updateEnemies.ts`／`updateTowers.ts`／`removeEnemy.ts` 的純化、`stepMatch` 世界模型與 `MatchWorld` 型別、效能基線（bench／p95／stage avg／canvas 次數／冷卻比值）。
+- P4 進度（round 3）：`src/engine/enemyStep.ts`（635 行）已從 `src/store/gameLoop/updateEnemies.ts` 原樣抽出；ctx 帶 enemies／towers／selectedPath／selectedTower／now／deltaTime 與 addDamageText／addImpactParticles／addShake 回呼；回傳 `{ enemies, towers: Tower[] | null, selectedTower }`（`towers: null` 表示本幀無塔受傷、orchestrator 不寫回）；`loopFlags` 重設留在 orchestrator。`updateEnemies.ts` 縮成 32 行。
+- P4 尚未做：`updateTowers.ts`／`removeEnemy.ts` 的純化、`stepMatch` 世界模型與 `MatchWorld` 型別、效能基線（bench／p95／stage avg／canvas 次數／冷卻比值）。
 
