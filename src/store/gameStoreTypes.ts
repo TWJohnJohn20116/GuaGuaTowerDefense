@@ -296,6 +296,8 @@ export interface GameStore {
   updateEnemies: (deltaTime: number, tileSize: number) => void;
   updateTowers: (deltaTime: number) => void;
   updateProjectiles: (deltaTime: number) => void;
+  /** 一幀世界步進（stepEnemies → stepTowers → stepProjectileFrame，經 stepMatch 串接；主迴圈用） */
+  stepMatchFrame: (deltaTime: number) => void;
   removeEnemy: (id: string) => void;
   
   // 特效操作

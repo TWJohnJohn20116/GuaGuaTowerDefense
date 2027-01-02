@@ -20,6 +20,7 @@ import { notifyModScripts } from '@/mod-script/dispatch';
 import { createTowerActions } from './gameStoreActions';
 import { createWaveActions } from './gameStoreWave';
 import { createLoopActions } from './gameStoreLoop';
+import { createStepMatchFrame } from './gameLoop/stepMatchFrame';
 import { AUTO_BATTLE_INITIAL, createAutoBattleSlice } from './autobattle/slice';
 import { setFirepowerMultiplier } from './gameStoreUtils';
 import { createEffectActions } from './gameStoreEffects';
@@ -455,6 +456,8 @@ export const useGameStore = create<GameStore>()(
 
   // 遊戲迴圈（從 gameStoreLoop.ts 導入）
   ...createLoopActions(get, set),
+  // 一幀世界步進：stepEnemies → stepTowers → stepProjectileFrame（經 stepMatch 串接；主迴圈用）
+  stepMatchFrame: createStepMatchFrame(get, set),
 
   // 音效設定
   toggleSound: () => set(state => ({ soundEnabled: !state.soundEnabled })),

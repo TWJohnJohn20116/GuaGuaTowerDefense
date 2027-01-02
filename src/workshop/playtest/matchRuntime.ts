@@ -26,9 +26,6 @@ import { getSegmentMap } from '@/store/gameLoop/pathHelpers';
 import { generateId, getEnemyData } from '@/store/gameStoreUtils';
 import { useGameStore } from '@/store/gameStore';
 
-/** 每幀更新敵人時傳給引擎的格寬（與 useGameSceneEffects 一致） */
-const ENGINE_TILE_SIZE = 50;
-
 /** 每隔多少模擬毫秒放行一次自動戰鬥決策（對齊官方 300~1000ms 的決策節奏） */
 const AUTO_BATTLE_DECISION_MS = 600;
 
@@ -327,9 +324,7 @@ export function advanceMatch(rt: MatchRuntime, stepMs: number): void {
     useGameStore.setState({ autoBattleLastDecision: Date.now() - 5000 });
   }
 
-  store.updateEnemies(stepMs, ENGINE_TILE_SIZE);
-  store.updateTowers(stepMs);
-  store.updateProjectiles(stepMs);
+  store.stepMatchFrame(stepMs);
   store.updateSkills();
   store.updatePlayerSkills();
   store.runAutoBattleLogic();

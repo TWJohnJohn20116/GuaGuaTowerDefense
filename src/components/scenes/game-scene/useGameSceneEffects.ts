@@ -51,7 +51,7 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   const isGameOver = useGameStore((s) => s.isGameOver);
   const gameSpeed = useGameStore((s) => s.gameSpeed);
   const spawnEnemy = useGameStore((s) => s.spawnEnemy);
-  const updateEnemies = useGameStore((s) => s.updateEnemies);
+  const stepMatchFrame = useGameStore((s) => s.stepMatchFrame);
   const takeDamage = useGameStore((s) => s.takeDamage);
   const selectedPath = useGameStore((s) => s.selectedPath);
   const startWave = useGameStore((s) => s.startWave);
@@ -80,8 +80,6 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   const setQuickPlaceMode = useGameStore((s) => s.setQuickPlaceMode);
   const toggleTacticalView = useGameStore((s) => s.toggleTacticalView);
   
-  const updateTowers = useGameStore((s) => s.updateTowers);
-  const updateProjectiles = useGameStore((s) => s.updateProjectiles);
   const updateSkills = useGameStore((s) => s.updateSkills);
   const updatePlayerSkills = useGameStore((s) => s.updatePlayerSkills);
   const updateVisualEffects = useGameStore((s) => s.updateVisualEffects);
@@ -424,9 +422,7 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
         storeState.skipWave();
       }
 
-      perfTime('updateEnemies', () => updateEnemies(deltaTime, 50));
-      perfTime('updateTowers', () => updateTowers(deltaTime));
-      perfTime('updateProjectiles', () => updateProjectiles(deltaTime));
+      perfTime('stepMatch', () => stepMatchFrame(deltaTime));
       perfTime('updateVisualEffects', () => updateVisualEffects(deltaTime));
       perfTime('updateSkills', () => updateSkills());
       perfTime('updatePlayerSkills', () => updatePlayerSkills());
@@ -669,7 +665,7 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
     return () => cancelAnimationFrame(animationFrameId);
   // deps 是完整的：列出的都是 store 動作或局內狀態（識別穩定、一變就該重建迴圈）；
   // 每幀會變的數值一律走 getState() 當下取，不進 deps（TD-17）
-  }, [isPaused, isGameOver, waveActive, gameSpeed, selectedPath, currentWave, spawnEnemy, updateEnemies, updateTowers, updateProjectiles, updateSkills, updatePlayerSkills, takeDamage, runAutoBattleLogic, updateVisualEffects, addImpactParticles, addDeathAnimation, addMoneyText]);
+  }, [isPaused, isGameOver, waveActive, gameSpeed, selectedPath, currentWave, spawnEnemy, stepMatchFrame, updateSkills, updatePlayerSkills, takeDamage, runAutoBattleLogic, updateVisualEffects, addImpactParticles, addDeathAnimation, addMoneyText]);
 
   // ===== 計算倒數顯示條件 =====
   const showCountdown = autoStartWave && !waveActive && !isPaused && !isGameOver && !pendingProtocolChoices && (endlessMode || maxWaves === 0 || currentWave < maxWaves);
