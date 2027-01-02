@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type { TowerType } from '@/types/game';
 import type { SkinVisuals, PlayerSkinData } from '@/types/skin';
 import { ALL_SKINS, getSkin, getDefaultSkinId, getSkinsForTower } from '@/data/skinData';
@@ -315,6 +316,7 @@ export const useSkinStore = create<SkinStoreState>()(
     }),
     {
       name: 'tower-skin-storage',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       version: 2,
       migrate: (persistedState, version) => {
         const next = persistedState as Partial<SkinStoreState> | undefined;
