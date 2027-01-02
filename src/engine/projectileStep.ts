@@ -5,9 +5,8 @@
  * 風塔擊退、狀態效果。原封不動搬移，行為零變更；差別只是它現在住在 engine 層，
  * 由 store 層的 orchestrator（updateProjectiles.ts）建立 ctx 後呼叫。
  *
- * 尚未純化的部分：ctx.get 仍用於即時特效回呼（addDamageText／addImpactParticles／
- * addShake／addStatusText）與 PATHS[selectedPath]；下一步會把它換成 ctx 上的明確回呼，
- * 讓本檔完全不依賴 GetState。
+ * ctx 只帶資料與回呼（addDamageText／addStatusText／addImpactParticles／addShake／
+ * selectedPath），不再持有 GetState；本檔不依賴任何 store（只有純工具與資料）。
  */
 import type { Projectile, Enemy, StatusEffect } from '@/types/game';
 import { PATHS } from '@/data/gameData';
@@ -15,14 +14,12 @@ import { applyDamageToEnemy, getEnemyData, isEnemyPhased } from '@/store/gameSto
 import { computeWindKnockback } from '@/store/gameStoreWindHelper';
 import { forEachInHashRadius, findInHashRadius } from '@/utils/spatialHash';
 import type { SpatialHash } from '@/utils/spatialHash';
-import type { GetState } from '@/store/gameLoop/shared';
 import { applyFrostSilenceToJammer } from '@/data/jammerAura';
 import { hasEnemyAbility } from '@/data/gameData/enemyAbilities';
 import { applyBallistaRoot, applyCannonStun, applyFrostbite, applyLaserExposed, applyLightningWeakness, applyMachineSilence, applyShotgunBleed, applySniperMark, applyWindFear, getAntiAirMult, getBleedHuntMult, getExecuteMult, getFearHuntMult, getFocusFireMult, getFreezeHuntMult, getLaserHuntMult, getPinnedMult, getSilenceHuntMult, getStunCrushMult, getToxinHuntMult, getTowerHitDamageOpts, getWeaknessHuntMult } from '@/data/combatStatus';
 // 單顆投射物在本幀更新時的共享上下文（每幀建立一次，傳給各處理函式）
 // addDamage / checkKill 為外層閉包，確保 someEnemyTookDamage 與統計 Map 仍由 createUpdateProjectiles 持有
-export interface ProjStepCtx {
-  get: GetState;
+export export interface ProjStepCtx {
   now: number;
   deltaTime: number;
   updatedEnemies: Enemy[];
@@ -30,6 +27,11 @@ export interface ProjStepCtx {
   enemyHash: SpatialHash;
   addDamage: (towerId: string, damage: number) => void;
   checkKill: (towerId: string, oldHealth: number, newHealth: number) => void;
+  addDamageText: (x: number, y: number, value: number, isCrit?: boolean, color?: string) => void;
+  addStatusText: (x: number, y: number, text: string, color?: string) => void;
+  addImpactParticles: (x: number, y: number, color: string, count?: number) => void;
+  addShake: (intensity: number) => void;
+  selectedPath: string;
 }
 
 // 追蹤型投射物的本幀運動參數
@@ -190,7 +192,7 @@ function handleInstantHit(
   targetIdx: number | undefined,
   ctx: ProjStepCtx,
 ): boolean {
-  const { now, get } = ctx;
+  const { now, addDamageText, addImpactParticles, addStatusText } = ctx;
 
   // 首次處理即結算傷害（用旗標而非時間窗口，低幀率下不會漏結算）
   if (!proj.instantDamageApplied) {
@@ -198,7 +200,7 @@ function handleInstantHit(
     const out = dealTowerHit(target, proj.damage, proj, now);
 
     if (out.immune) {
-      get().addStatusText(target.x, target.y, '免疫', '#93c5fd');
+      addStatusText(target.x, target.y, '免疫', '#93c5fd');
     } else {
       const oldHealth = target.health;
       const newEffects = [...target.effects];
@@ -206,7 +208,6 @@ function handleInstantHit(
       ctx.addDamage(proj.towerId, out.dealt);
       ctx.checkKill(proj.towerId, oldHealth, out.health);
 
-      const { addDamageText, addImpactParticles } = get();
       const fullyAbsorbed = out.health === oldHealth && out.shield < (target.shield ?? 0);
       addDamageText(target.x, target.y, out.dealt, proj.isCrit, fullyAbsorbed ? '#60a5fa' : proj.color);
       addImpactParticles(target.x, target.y, proj.color, proj.isCrit ? 8 : 4);
@@ -231,7 +232,7 @@ function handleInstantHit(
 
 // 穿透投射物：檢測路徑上碰到的所有未擊中過的敵人（使用 spatial hash），命中後續飛
 function handlePiercing(proj: Projectile, ctx: ProjStepCtx, motion: ProjMotion): boolean {
-  const { updatedEnemies, enemyHash, now, get } = ctx;
+  const { updatedEnemies, enemyHash, now, addDamageText, addImpactParticles, addShake } = ctx;
   const { currentAngle, moveSpeed, baseHitRadius, hitRadiusSq, hasFlownEnough } = motion;
 
   if (!proj.hitEnemyIds) proj.hitEnemyIds = [];
@@ -258,7 +259,6 @@ function handlePiercing(proj: Projectile, ctx: ProjStepCtx, motion: ProjMotion):
       ctx.addDamage(proj.towerId, out.dealt);
       ctx.checkKill(proj.towerId, oldHealth, out.health);
 
-      const { addDamageText, addImpactParticles, addShake } = get();
       const fullyAbsorbed = out.health === oldHealth && out.shield < (e.shield ?? 0);
       addDamageText(e.x, e.y, out.dealt, proj.isCrit, fullyAbsorbed ? '#60a5fa' : proj.color);
       addImpactParticles(e.x, e.y, proj.color, proj.isCrit ? 12 : 8);
@@ -278,7 +278,7 @@ function handlePiercing(proj: Projectile, ctx: ProjStepCtx, motion: ProjMotion):
 
 // 範圍傷害（splash）與近距連鎖（chain）：對 target 周圍的非 target 敵人造成額外傷害
 function applySplashAndChain(proj: Projectile, target: Enemy, ctx: ProjStepCtx): void {
-  const { updatedEnemies, enemyHash, get } = ctx;
+  const { updatedEnemies, enemyHash, addDamageText } = ctx;
   const hasSplash = !!proj.effects?.splash;
   const hasChain = !!proj.effects?.chain;
   if (!hasSplash && !hasChain) return;
@@ -315,7 +315,7 @@ function applySplashAndChain(proj: Projectile, target: Enemy, ctx: ProjStepCtx):
       const out = dealTowerHit(rolling, splashDamage, proj, ctx.now);
       ctx.addDamage(proj.towerId, out.dealt);
       ctx.checkKill(proj.towerId, curHealth, out.health);
-      get().addDamageText(e.x, e.y, out.dealt, false, proj.color);
+      addDamageText(e.x, e.y, out.dealt, false, proj.color);
       curHealth = out.health;
       curShield = out.shield;
       rolling.health = curHealth;
@@ -341,12 +341,12 @@ function applySplashAndChain(proj: Projectile, target: Enemy, ctx: ProjStepCtx):
 
 // 直接命中：對目標造成傷害並套用效果、風塔擊退，再處理 splash / chain（不保留子彈）
 function handleDirectHit(proj: Projectile, target: Enemy, ctx: ProjStepCtx): void {
-  const { updatedEnemies, enemyIdxById, now, get } = ctx;
+  const { updatedEnemies, enemyIdxById, now, addDamageText, addImpactParticles, addShake, addStatusText, selectedPath } = ctx;
   const out = dealTowerHit(target, proj.damage, proj, now);
 
   // 相位免疫：子彈擊中幽影直接消散，不造成傷害也不套用效果
   if (out.immune) {
-    get().addStatusText(target.x, target.y, '免疫', '#93c5fd');
+    addStatusText(target.x, target.y, '免疫', '#93c5fd');
     return;
   }
 
@@ -358,7 +358,6 @@ function handleDirectHit(proj: Projectile, target: Enemy, ctx: ProjStepCtx): voi
   ctx.checkKill(proj.towerId, oldHealth, out.health);
 
   // 特效：傷害文字與命中粒子（傷害全被護盾吸收時顯示藍色）
-  const { addDamageText, addImpactParticles, addShake } = get();
   const fullyAbsorbed = out.health === oldHealth && out.shield < (target.shield ?? 0);
   addDamageText(target.x, target.y, out.dealt, proj.isCrit, fullyAbsorbed ? '#60a5fa' : proj.color);
   addImpactParticles(target.x, target.y, proj.color, proj.isCrit ? 12 : 8);
@@ -375,7 +374,7 @@ function handleDirectHit(proj: Projectile, target: Enemy, ctx: ProjStepCtx): voi
   const targetFlying = hasEnemyAbility(getEnemyData(target.originType ?? target.type), 'flying');
   if (proj.effects?.wind && !target.isDisplaced && !targetFlying) {
     const knockDist = proj.effects.wind.knockbackDistance;
-    const windPath = PATHS[get().selectedPath];
+    const windPath = PATHS[selectedPath];
     windDisplacedData = computeWindKnockback(target, windPath, knockDist);
   }
 

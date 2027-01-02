@@ -47,8 +47,9 @@ export const createUpdateProjectiles =
       }
     };
 
+    // 純函式 stepProjectile 只拿到資料與回呼，不再拿到 GetState（P4 第二刀）
+    const stateForCtx = get();
     const ctx: ProjStepCtx = {
-      get,
       now,
       deltaTime,
       updatedEnemies,
@@ -56,6 +57,11 @@ export const createUpdateProjectiles =
       enemyHash,
       addDamage,
       checkKill,
+      addDamageText: stateForCtx.addDamageText,
+      addStatusText: stateForCtx.addStatusText,
+      addImpactParticles: stateForCtx.addImpactParticles,
+      addShake: stateForCtx.addShake,
+      selectedPath: stateForCtx.selectedPath,
     };
 
     const updatedProjectiles: Projectile[] = [];
