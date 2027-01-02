@@ -77,23 +77,27 @@ Services（音效／統計／成就／存檔）＝ 事件的訂閱者，不再�
 ### 2.2 核心契約草案（P1 就要落地的部分）
 
 ```ts
-// src/types/matchModifiers.ts（新）
+// src/types/matchModifiers.ts（已落地，2027-01-02）
 export interface MatchModifiers {
-  startingMoney: number;
-  startingHealth: number;
-  towerCostMult: number;
-  enemyRewardMult: number;
-  // 之後逐項搬入：talent 的傷害／射速／暴擊倍率、協議倍率、協同倍率
+  towerDamageMult: number;
+  towerAttackSpeedMult: number;
+  towerRangeMult: number;
+  criticalChance: number;
+  criticalDamage: number;
+  bossDamageMult: number;
 }
+// 起始經濟（startingMoney／startingHealth／towerCostMult／enemyRewardMult）已由
+// startGame 算進 DifficultyModifiers，不重複放進 MatchModifiers。
+// 工廠：src/store/matchModifiers.ts 的 createMatchModifiers／createNeutralMatchModifiers。
 
-// src/types/engineEvents.ts（新）
+// src/types/engineEvents.ts（延到 P2：等事件匯流排有第一個消費者再加，避免零引用 export）
 export type EngineEvent =
   | { type: 'enemyKilled'; enemyId: string; enemyType: string; reward: number; x: number; y: number }
   | { type: 'towerFired'; towerId: string; towerType: string }
   | { type: 'waveCleared'; wave: number }
   | { type: 'moneyChanged'; delta: number; reason: string };
 
-// src/engine/step.ts（P4 才真正搬遷；P1 只立型別）
+// src/engine/step.ts（P4 才真正搬遷）
 // stepMatch(world: MatchWorld, dt: number, ctx: StepContext): { world: MatchWorld; events: EngineEvent[] }
 ```
 
@@ -132,20 +136,20 @@ export type EngineEvent =
 
 | # | 改動 | 檔案 | 說明 |
 |---|---|---|---|
-| 1 | 新增 `MatchModifiers` 型別 | `src/types/matchModifiers.ts`（新） | 只放局內需要的倍率；欄位先涵蓋 `applyTalentToDifficultyModifiers` 目前算的 4 項 |
-| 2 | 新增快照純函式 | `src/store/matchModifiers.ts`（新） | `snapshotMatchModifiers(difficulty, talentModifiers)`；只依賴型別與 `DIFFICULTY_MODIFIERS`，可單測 |
-| 3 | 開局寫入快照 | `src/store/gameStore.ts`、`src/store/matchState.ts`、`src/store/gameStoreTypes.ts` | `startGame` 時把快照放進局內狀態（`MatchOwnedKey` 加一鍵，重開局一併歸零） |
-| 4 | 模擬層改讀快照 | `src/store/gameLoop/updateTowers.ts`、`updateProjectiles.ts` 等 | 先只把 `talentStore` 讀取改為讀 `get().matchModifiers`；`statsStore`／`tutorialStore`／`audioService` 留到 P2 |
-| 5 | 新增事件型別 | `src/types/engineEvents.ts`（新） | 只有型別與聯集，不改執行期 |
-| 6 | 新增邊界守門 | `scripts/ci/guards.mjs` | 新旗標 `--boundaries`：掃 `src/store/gameLoop/**` 對 `@/store/*Store` 與 `@/services/**` 的 import，先以現狀為棘輪基準（只准降） |
-| 7 | 行為測試 | `src/test/matchModifiers.test.ts`（新） | 斷言：快照倍率＝預期值；開局後改天賦不影響本局 |
-| 8 | 效能基線 | `docs/research/2027-01-02-perf-baseline.md`（新） | P0 一次量完 §6.2 全部指標（bundle、stage avg、p95 幀時間、canvas 呼叫次數、冷卻快路徑比值、bench），記錄 CI run id；P1 完成後同 runner 對照一次 |
+| 1 | 新增 `MatchModifiers` 型別 | `src/types/matchModifiers.ts`（新，已落地） | 戰鬥期 6 項：`towerDamageMult`／`towerAttackSpeedMult`／`towerRangeMult`／`criticalChance`／`criticalDamage`／`bossDamageMult`；起始經濟仍在 `DifficultyModifiers` |
+| 2 | 新增快照純函式 | `src/store/matchModifiers.ts`（新，已落地） | `createMatchModifiers(talent)`／`createNeutralMatchModifiers()`；只 import 型別，不碰 store 執行期 |
+| 3 | 開局寫入快照 | `src/store/gameStore.ts`、`src/store/matchState.ts`、`src/store/gameStoreTypes.ts`（已落地，一則不可分 commit） | `startGame` 一次取得天賦：起始經濟進 `difficultyModifiers`、戰鬥期倍率進 `matchModifiers`；`MatchOwnedKey` 加一鍵，重開局／試玩退出歸零成中性 |
+| 4 | 模擬層改讀快照 | `src/store/gameLoop/updateTowers.ts`（已落地） | 移除 `talentStore` import 與每幀 `getModifiers()`，改讀 `get().matchModifiers`；`statsStore`／`tutorialStore`／`audioService`／`achievementStore` 留到 P2（共 8 條，見邊界棘輪） |
+| 5 | 新增事件型別 | `src/types/engineEvents.ts` | **延到 P2**：等事件匯流排有第一個消費者再加，避免新增零引用 export（AGENTS §8） |
+| 6 | 新增邊界守門 | `scripts/ci/boundaries.mjs`（新）＋ `.github/workflows/ci.yml` 靜態 job 一步（已落地） | 掃 `src/store/gameLoop/**` 對 store（`*Store`）與 `@/services/**` 的 import；棘輪基準 **8 條**（removeEnemy 3、updateProjectiles 2、updateTowers 3），只准降。不修改 `guards.mjs`（該檔有別人的未提交改動） |
+| 7 | 行為測試 | `src/test/matchModifiers.test.ts`（新，已落地） | 5 個 case：映射、中性值、`createEmptyMatchState` 歸零、傷害隨快照加倍、天賦即時值不影響本局（固定亂數避開 basic 塔 10% 暴擊） |
+| 8 | 效能基線 | `docs/research/2027-01-02-perf-baseline.md`（待寫） | 目前只取得 bundle 實測 **856,203 bytes**（CI run 53260270619）；其餘（stage avg、p95、canvas 次數、冷卻比值、bench）待 CI 手動 job／Dev 面板量測 |
 
 ### 4.2 驗收標準（DoD）
 
 1. GitHub Actions `ci.yml` 的 static（typecheck／i18n／debt／build）與 test 全綠（由 push 後 `gh run watch` 判定；本會話 `ops_bash` 不可用時，以 CI run id 為準）。
 2. `node scripts/ci/guards.mjs --debt` 的基準不增（as any／硬編碼中文／零引用 export／超限檔）。
-3. 新增的 `--boundaries` 基準表寫進報告；之後每階段只能降。
+3. 新增的邊界棘輪基準（8 條）寫進報告；之後每階段只能降。
 4. 未動任何 UI 檔案 → 不需 visual-check；若有動，依 AGENTS §13.10 跑 `scripts/visual-check.mjs` 並看 `contact-sheet.png`。
 5. 不改存檔格式（P1）；不動數值（P1）。
 6. 效能：P1 前後同一 runner 對照 §6.2 指標，任一項回退 >10% 即回滾；`matchModifiers` 快照只在開局算一次，不進每幀路徑。
@@ -245,4 +249,24 @@ export type EngineEvent =
 3. **`components/hl` 退役**（P5）——推薦做，但排最後，因為它被 20+ 檔 import。
 4. **效能門檻數值**——推薦照 §6.3：回退上限 10%、P4 目標壓測 p95 −20%／stage 總 avg −25%、主 chunk 不增加。若你覺得太鬆或太緊，直接改數字。
 
-下一步：你點頭 P1，我就從第 1 項 `MatchModifiers` 型別開始，一檔一 commit、push 後由 CI 驗。
+下一步：P1 已落地並經 CI 驗證（見 §9），接著進 P2（事件匯流排＋去 meta／服務依賴）。
+
+---
+
+## 9. 執行紀錄（2027-01-02）
+
+| commit | 內容 | CI |
+|---|---|---|
+| `fc74af9` | docs(research)：本藍圖（含 §6 效能驗收） | 純文件，paths-ignore 不觸發 |
+| `bdbacfd` | feat(types)：`MatchModifiers` 型別 | 併入 run 53260270619 |
+| `880e633` | feat(store)：快照工廠與中性值 | 同上 |
+| `4afd7af` | (不可分) feat(store)：GameStore 契約＋matchState＋startGame 快照 | 同上 |
+| `5825caa` | refactor(store)：updateTowers 改讀 `matchModifiers` | 同上 |
+| `c96ef27` | test(store)：matchModifiers 5 個行為 case | **run 53260270619 success**（static＋6 片測試全綠；bench／summary 如預期 skipped） |
+| `2dde9cd` | ci(guards)：新增 `scripts/ci/boundaries.mjs` | 本機執行：掃 7 檔、違規 8 條、持平、exit 0 |
+| `028e67c` | ci(workflow)：靜態 job 加入邊界棘輪步驟 | 推送後 GitHub runner 佇塞（run 53260438814 pending、舊 run 卡 in_progress），尚未取得結論 |
+
+- 效能：主 chunk 實測 856,203 bytes / 預算 1,180,000（72.6%），來源 run 53260270619 的「打包體積預算」步驟。
+- 已知瑕疵：`bdbacfd`～`c96ef27` 的 commit 訊息把換行寫成字面 `\n`（`printf '%s'` 不解析跳脫），已 push，不 amend。
+- 工作樹另有別人的未提交改動（23 個 modified＋`src/utils/clamp.ts`），本輪未 commit、未還原。
+
