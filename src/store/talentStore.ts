@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 
 export type TalentCategory = 'economy' | 'offense' | 'defense' | 'utility';
 
@@ -467,6 +468,7 @@ export const useTalentStore = create<TalentStoreState>()(
     }),
     {
       name: 'guagua-talent-storage',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       version: 1,
       partialize: (s) => ({
         talentPoints: s.talentPoints,
