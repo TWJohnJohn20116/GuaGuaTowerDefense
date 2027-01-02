@@ -2,7 +2,8 @@
  * 主選單 BGM 專輯偏好
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import { DEFAULT_MENU_ALBUM_ID } from '@/services/music/menuAlbumCatalog';
 
 interface MenuMusicState {
@@ -20,6 +21,6 @@ export const useMenuMusicStore = create<MenuMusicState>()(
       setSelectedAlbumId: (id) => set({ selectedAlbumId: id }),
       setShuffle: (shuffle) => set({ shuffle }),
     }),
-    { name: 'guagua-menu-music' },
+    { name: 'guagua-menu-music', storage: createJSONStorage(() => saveEnvelopeStorage) },
   ),
 );
