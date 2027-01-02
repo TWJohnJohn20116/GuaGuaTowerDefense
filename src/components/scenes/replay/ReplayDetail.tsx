@@ -18,6 +18,7 @@ import {
   MapIcon, StarIcon, DownloadIcon,
   RefreshIcon, EditIcon, ChartIcon,
 } from '@/components/ui/Icons';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 import { SceneShell } from '@/components/ui/SceneShell';
 import { SceneNoticeToast } from '@/components/ui/SceneNoticeToast';
 import { Btn, Deck, Num, Rail, RailItem, SegHead, StatCell, TopBar } from '@/components/hl';
@@ -78,28 +79,33 @@ export function ReplayDetail({
     let lastTime = performance.now();
     let lastUiSync = 0;
 
+    const guard = createFrameLoopGuard({ label: 'replay-detail' });
     const tick = (now: number) => {
-      const dt = Math.min(0.25, (now - lastTime) / 1000);
-      lastTime = now;
-      let next = playheadRef.current + dt * speed;
+      let ended = false;
+      guard.run(() => {
+        const dt = Math.min(0.25, (now - lastTime) / 1000);
+        lastTime = now;
+        let next = playheadRef.current + dt * speed;
 
-      if (next > replay.duration) {
-        if (loop) {
-          next = 0;
-        } else {
-          playheadRef.current = replay.duration;
-          setPlayheadState(replay.duration);
-          setPlaying(false);
-          return;
+        if (next > replay.duration) {
+          if (loop) {
+            next = 0;
+          } else {
+            playheadRef.current = replay.duration;
+            setPlayheadState(replay.duration);
+            setPlaying(false);
+            ended = true;
+            return;
+          }
         }
-      }
-      playheadRef.current = next;
+        playheadRef.current = next;
 
-      if (now - lastUiSync >= 100) {
-        lastUiSync = now;
-        setPlayheadState(next);
-      }
-      rafId = requestAnimationFrame(tick);
+        if (now - lastUiSync >= 100) {
+          lastUiSync = now;
+          setPlayheadState(next);
+        }
+      });
+      if (!ended) rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);

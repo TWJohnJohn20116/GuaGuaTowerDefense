@@ -140,18 +140,35 @@ interface AchievementStore {
   resetAll: () => void;
 }
 
+type AchievementResetState = Pick<
+  AchievementStore,
+  | 'playerAchievements'
+  | 'statistics'
+  | 'notifications'
+  | 'currentGameStats'
+  | 'gameStartTime'
+  | 'sessionBaselineAchievementIds'
+  | 'lastGameEndReport'
+  | 'navigateHighlightAchievementId'
+>;
+
+/** 成就 store 的初始狀態＝重設後狀態；初始、resetProgress、resetAll 共用這一份清單。 */
+const createInitialAchievementState = (): AchievementResetState => ({
+  playerAchievements: {},
+  statistics: getInitialStatistics(),
+  notifications: [],
+  currentGameStats: {},
+  gameStartTime: null,
+  sessionBaselineAchievementIds: [],
+  lastGameEndReport: null,
+  navigateHighlightAchievementId: null,
+});
+
 // 建立 Store
 export const useAchievementStore = create<AchievementStore>()(
   persist(
     (set, get) => ({
-      playerAchievements: {},
-      statistics: getInitialStatistics(),
-      notifications: [],
-      currentGameStats: {},
-      gameStartTime: null,
-      sessionBaselineAchievementIds: [],
-      lastGameEndReport: null,
-      navigateHighlightAchievementId: null,
+      ...createInitialAchievementState(),
 
       setNavigateHighlightAchievementId: (id) => {
         set({ navigateHighlightAchievementId: id });
@@ -943,15 +960,7 @@ export const useAchievementStore = create<AchievementStore>()(
       // ============ 資料管理 ============
 
       resetProgress: () => {
-        set({
-          playerAchievements: {},
-          statistics: getInitialStatistics(),
-          notifications: [],
-          currentGameStats: {},
-          gameStartTime: null,
-          sessionBaselineAchievementIds: [],
-              lastGameEndReport: null,
-        });
+        set(createInitialAchievementState());
       },
 
       exportData: () => {
@@ -993,15 +1002,7 @@ export const useAchievementStore = create<AchievementStore>()(
       },
 
       resetAll: () => {
-        set({
-          playerAchievements: {},
-          statistics: getInitialStatistics(),
-          notifications: [],
-          currentGameStats: {},
-          gameStartTime: null,
-          sessionBaselineAchievementIds: [],
-              lastGameEndReport: null,
-        });
+        set(createInitialAchievementState());
       },
     }),
     {

@@ -6,23 +6,53 @@
  * - 暫停遊戲時 duck 音量；讀取 gameStore musicEnabled / musicVolume
  * - 首次使用者互動後解鎖 AudioContext
  */
-import { useGameStore } from '@/store/gameStore';
 import type { GameScene } from '@/types/game';
 import { MusicEngine } from './music/musicEngine';
 import { PAUSE_DUCK, resolveMusicTrack } from './music/musicConfig';
 import { onAudioPrefetchDone } from './audioCache/audioFetchService';
-import { useMenuMusicStore } from '@/store/menuMusicStore';
 import { prefetchSelectedMenuAlbum, setMenuAlbumPreview, getMenuAlbumPreview } from './music/menuMusicPlayback';
 import { getMenuAlbumById, isRemoteMenuAlbum } from './music/menuAlbumCatalog';
 import { ensureMenuAlbumCached } from './audioCache/menuJamendoService';
 
 const engine = new MusicEngine();
+
+interface MusicGameSnapshot {
+  musicEnabled: boolean;
+  musicVolume: number;
+  isPaused: boolean;
+  scene: GameScene;
+}
+
+interface MusicStoreBridge {
+  getGame: () => MusicGameSnapshot;
+  subscribeGame: (listener: (state: MusicGameSnapshot, prev: MusicGameSnapshot) => void) => void;
+  subscribeMenuMusic: (listener: () => void) => void;
+}
+
+const DEFAULT_GAME_SNAPSHOT: MusicGameSnapshot = {
+  musicEnabled: false,
+  musicVolume: 0,
+  isPaused: false,
+  scene: 'mainMenu',
+};
+
+let bridge: MusicStoreBridge = {
+  getGame: () => DEFAULT_GAME_SNAPSHOT,
+  subscribeGame: () => {},
+  subscribeMenuMusic: () => {},
+};
+
+/** 由入口注入 store 存取器（避免 service → store 的執行期依賴與循環 import） */
+export function setMusicStoreBridge(next: MusicStoreBridge): void {
+  bridge = next;
+}
+
 let initialized = false;
 let lastScene: GameScene | null = null;
 let lastPaused = false;
 
 function readAudioPrefs() {
-  const { musicEnabled, musicVolume, isPaused, scene } = useGameStore.getState();
+  const { musicEnabled, musicVolume, isPaused, scene } = bridge.getGame();
   return { musicEnabled, musicVolume, isPaused, scene };
 }
 
@@ -38,7 +68,7 @@ function applyPrefs(): void {
 export function syncMusic(scene?: GameScene, force = false): void {
   if (typeof window === 'undefined') return;
 
-  const state = useGameStore.getState();
+  const state = bridge.getGame();
   const targetScene = scene ?? state.scene;
   const isPaused = state.isPaused;
 
@@ -83,7 +113,7 @@ export function initMusic(): void {
   window.addEventListener('pointerdown', unlock, { once: true, passive: true });
   window.addEventListener('keydown', unlock, { once: true });
 
-  useGameStore.subscribe((state, prev) => {
+  bridge.subscribeGame((state, prev) => {
     const volChanged =
       state.musicEnabled !== prev.musicEnabled ||
       state.musicVolume !== prev.musicVolume;
@@ -106,17 +136,15 @@ export function initMusic(): void {
     syncMusic(undefined, true);
   });
 
-  useMenuMusicStore.subscribe((state, prev) => {
-    if (state.selectedAlbumId !== prev.selectedAlbumId || state.shuffle !== prev.shuffle) {
-      lastScene = null;
-      void prefetchSelectedMenuAlbum().then(() => syncMusic(undefined, true));
-    }
+  bridge.subscribeMenuMusic(() => {
+    lastScene = null;
+    void prefetchSelectedMenuAlbum().then(() => syncMusic(undefined, true));
   });
 }
 
 /** 設定頁試聽：暫時播放指定主選單專輯（不變更已選專輯） */
 export async function previewMenuAlbum(albumId: string): Promise<boolean> {
-  const { musicEnabled } = useGameStore.getState();
+  const { musicEnabled } = bridge.getGame();
   if (!musicEnabled) return false;
 
   const album = getMenuAlbumById(albumId);

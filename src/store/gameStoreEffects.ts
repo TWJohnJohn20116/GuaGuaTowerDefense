@@ -2,12 +2,10 @@ import type { GameStore } from './gameStoreTypes';
 import type { Enemy, DeathShard, DamageText, ImpactParticle, DeathAnimation } from '@/types/game';
 
 import { pruneFusionAnimations, pruneSellAnimations, pruneUpgradeAnimations } from '@/data/fxLifetime';
-import { getEnemyData, getEnemyVisuals } from './gameStoreUtils';
+import { getEnemyData, getEnemyVisuals, generateId } from './gameStoreUtils';
 
 type GetState = () => GameStore;
 type SetState = (partial: Partial<GameStore> | ((state: GameStore) => Partial<GameStore>)) => void;
-
-const generateId = () => Math.random().toString(36).substring(2, 9);
 
 // 死亡動畫時長（碎片飛行 + 落地停留）
 const DEATH_DURATION_BOSS = 1100;

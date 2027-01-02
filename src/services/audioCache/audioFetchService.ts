@@ -16,11 +16,22 @@ import { MUSIC_DOWNLOAD_LABELS, SFX_DOWNLOAD_LABELS } from './audioDownloadLabel
 import { readAudioCache, writeAudioCache, listAudioAttributions } from './audioCacheDb';
 import { fetchFreesoundPreview, isFreesoundConfigured } from './freesoundClient';
 import { fetchJamendoTrack, isJamendoConfigured } from './jamendoClient';
-import {
+import type {
   useAudioDownloadStore,
-  type AudioDownloadItem,
-  type AudioDownloadItemState,
+  AudioDownloadItem,
+  AudioDownloadItemState,
 } from '@/store/audioDownloadStore';
+
+type AudioDownloadStoreState = ReturnType<typeof useAudioDownloadStore.getState>;
+
+/** 下載佇列 store 讀取器（由入口注入；避免 service → store 的執行期依賴） */
+let getDownloadStore: () => AudioDownloadStoreState = () => {
+  throw new Error('[audio] audioDownloadStore provider 尚未注入');
+};
+
+export function setAudioDownloadStoreProvider(provider: () => AudioDownloadStoreState): void {
+  getDownloadStore = provider;
+}
 
 const inflight = new Map<string, Promise<unknown>>();
 const sfxBlobUrls = new Map<SoundId, string>();
@@ -55,7 +66,7 @@ async function localFileExists(url: string): Promise<boolean> {
 }
 
 function patchItem(key: string, patch: Partial<AudioDownloadItem>): void {
-  useAudioDownloadStore.getState().patchItem(key, patch);
+  getDownloadStore().patchItem(key, patch);
 }
 
 async function resolveInitialState(
@@ -104,7 +115,7 @@ export async function refreshAudioDownloadQueue(): Promise<AudioDownloadItem[]> 
     }
   }
 
-  useAudioDownloadStore.getState().setQueue(items);
+  getDownloadStore().setQueue(items);
   return items;
 }
 
@@ -208,7 +219,7 @@ export async function getAudioAttributions(): Promise<AudioAttribution[]> {
 export function startAudioPrefetch(force = false): void {
   if (prefetchPromise && !force) return;
   if (!isRemoteAudioEnabled()) {
-    useAudioDownloadStore.getState().setStatus('idle');
+    getDownloadStore().setStatus('idle');
     return;
   }
 
@@ -219,7 +230,7 @@ export function startAudioPrefetch(force = false): void {
 
 /** 重新下載失敗項目 */
 export function retryFailedAudioDownloads(): void {
-  const store = useAudioDownloadStore.getState();
+  const store = getDownloadStore();
   const items = store.items.map((it) =>
     it.state === 'failed' ? { ...it, state: 'pending' as const, error: undefined } : it,
   );
@@ -228,12 +239,12 @@ export function retryFailedAudioDownloads(): void {
 }
 
 async function runPrefetch(force: boolean): Promise<void> {
-  const store = useAudioDownloadStore.getState();
+  const store = getDownloadStore();
   if (!force || store.items.length === 0) {
     await refreshAudioDownloadQueue();
   }
 
-  const queue = useAudioDownloadStore.getState().items;
+  const queue = getDownloadStore().items;
   const pendingMusic = queue.filter((i) => i.kind === 'music' && i.state === 'pending');
   const pendingSfx = queue.filter((i) => i.kind === 'sfx' && i.state === 'pending');
 
@@ -264,7 +275,7 @@ async function runPrefetch(force: boolean): Promise<void> {
     ok += results.filter((r) => r.status === 'fulfilled' && r.value).length;
   }
 
-  const finalItems = useAudioDownloadStore.getState().items;
+  const finalItems = getDownloadStore().items;
   const failed = finalItems.some((i) => i.state === 'failed');
   const allDone = finalItems.every(
     (i) => i.state === 'done' || i.state === 'skipped' || i.state === 'failed',

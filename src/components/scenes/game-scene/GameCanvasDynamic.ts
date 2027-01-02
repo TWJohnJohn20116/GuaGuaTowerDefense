@@ -631,6 +631,48 @@ function drawTowers(
 // 出生動畫時長（毫秒）
 const ENEMY_SPAWN_DURATION = 380;
 
+interface EnemyAuraStyle {
+  fill: string;
+  stroke: string;
+  fillBase: number;
+  fillPulse: number;
+  strokeBase: number;
+  strokePulse: number;
+  dash?: [number, number];
+}
+
+/** 治療／干擾／護航共用的腳下脈動光環；半徑、顏色、透明度、虛線由呼叫端給。 */
+const ENEMY_AURA_STYLES: Record<'heal' | 'jam' | 'escort', EnemyAuraStyle> = {
+  heal: { fill: '#34d399', stroke: '#34d399', fillBase: 0.1, fillPulse: 0.08, strokeBase: 0.25, strokePulse: 0.2 },
+  jam: { fill: '#a78bfa', stroke: '#c4b5fd', fillBase: 0.1, fillPulse: 0.08, strokeBase: 0.35, strokePulse: 0.2, dash: [5, 4] },
+  escort: { fill: '#94a3b8', stroke: '#cbd5e1', fillBase: 0.1, fillPulse: 0.08, strokeBase: 0.35, strokePulse: 0.2, dash: [6, 4] },
+};
+
+function drawEnemyAura(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  pulse: number,
+  style: EnemyAuraStyle,
+): void {
+  ctx.save();
+  ctx.globalAlpha = style.fillBase + pulse * style.fillPulse;
+  ctx.fillStyle = style.fill;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = style.strokeBase + pulse * style.strokePulse;
+  ctx.strokeStyle = style.stroke;
+  ctx.lineWidth = 1.5;
+  if (style.dash) ctx.setLineDash(style.dash);
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  if (style.dash) ctx.setLineDash([]);
+  ctx.restore();
+}
+
 function drawEnemies(
   ctx: CanvasRenderingContext2D,
   now: number,
@@ -681,59 +723,21 @@ function drawEnemies(
     if (hasEnemyAbility(enemyData, 'healing') && enemyData.healRadius && !enemy.abilitySuppressed) {
       const auraRadius = (enemyData.healRadius / 50) * tileSize;
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.004);
-      ctx.save();
-      ctx.globalAlpha = 0.10 + pulse * 0.08;
-      ctx.fillStyle = '#34d399';
-      ctx.beginPath();
-      ctx.arc(x, y, auraRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 0.25 + pulse * 0.2;
-      ctx.strokeStyle = '#34d399';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
+      drawEnemyAura(ctx, x, y, auraRadius, pulse, ENEMY_AURA_STYLES.heal);
     }
 
     // 干擾敵人：紫色干擾光環（半徑 = jamRadius；50px = 1 格；被控場時關閉）
     if (hasEnemyAbility(enemyData, 'jam') && enemyData.jamRadius && !enemy.abilitySuppressed) {
       const auraRadius = (enemyData.jamRadius / 50) * tileSize;
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.005 + x);
-      ctx.save();
-      ctx.globalAlpha = 0.10 + pulse * 0.08;
-      ctx.fillStyle = '#a78bfa';
-      ctx.beginPath();
-      ctx.arc(x, y, auraRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 0.35 + pulse * 0.2;
-      ctx.strokeStyle = '#c4b5fd';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.arc(x, y, auraRadius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+      drawEnemyAura(ctx, x, y, auraRadius, pulse, ENEMY_AURA_STYLES.jam);
     }
 
     // 護航敵人：鋼青裝甲光環（半徑 = escortRadius；50px = 1 格；被控場時關閉）
     if (hasEnemyAbility(enemyData, 'escort') && enemyData.escortRadius && !enemy.abilitySuppressed) {
       const auraRadius = (enemyData.escortRadius / 50) * tileSize;
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.004 + y);
-      ctx.save();
-      ctx.globalAlpha = 0.10 + pulse * 0.08;
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.arc(x, y, auraRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 0.35 + pulse * 0.2;
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.arc(x, y, auraRadius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+      drawEnemyAura(ctx, x, y, auraRadius, pulse, ENEMY_AURA_STYLES.escort);
     }
 
     // 隱身敵人：隱身期間僅剩幽影（玩家可微弱辨識，塔無法鎖定）

@@ -11,7 +11,17 @@ import {
   getMenuAlbumTrackBuffer,
   getMenuAlbumTrackCount,
 } from '@/services/audioCache/menuJamendoService';
-import { useMenuMusicStore } from '@/store/menuMusicStore';
+/** 主選單音樂偏好快照（由入口從 menuMusicStore 注入，避免 service → store 的執行期依賴） */
+interface MenuMusicSnapshot {
+  selectedAlbumId: string;
+  shuffle: boolean;
+}
+
+let readMenuMusic: () => MenuMusicSnapshot = () => ({ selectedAlbumId: '', shuffle: false });
+
+export function setMenuMusicProvider(provider: () => MenuMusicSnapshot): void {
+  readMenuMusic = provider;
+}
 import { MUSIC_TRACKS } from './musicConfig';
 import { getMusicArrayBuffer, getMusicBlobUrl } from '../audioCache/audioFetchService';
 
@@ -43,7 +53,7 @@ export function getMenuAlbumPreview(): string | null {
 }
 
 export function readMenuPlaybackContext(trackIndex: number): MenuPlaybackContext {
-  const { selectedAlbumId, shuffle } = useMenuMusicStore.getState();
+  const { selectedAlbumId, shuffle } = readMenuMusic();
   const albumId = previewAlbumOverride ?? selectedAlbumId;
   const album = getMenuAlbumById(albumId);
   const useRemoteAlbum = Boolean(album && isRemoteMenuAlbum(album));
@@ -109,7 +119,7 @@ export function shouldLoopMenuTrack(trackCount: number, useRemoteAlbum: boolean)
 }
 
 export async function prefetchSelectedMenuAlbum(): Promise<void> {
-  const { selectedAlbumId } = useMenuMusicStore.getState();
+  const { selectedAlbumId } = readMenuMusic();
   const album = getMenuAlbumById(selectedAlbumId);
   if (!album || !isRemoteMenuAlbum(album)) return;
   await ensureMenuAlbumCached(selectedAlbumId);

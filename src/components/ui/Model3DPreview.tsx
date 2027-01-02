@@ -16,6 +16,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import * as THREE from 'three';
 import { buildTowerModel, disposeTowerModel, type TowerModelOptions } from '@/components/scenes/game-scene/three/towerModels3d';
 import { TOWER_DATA } from '@/data/gameData';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 /** 把 CSS 顏色字串轉 three 色碼，失敗回退 */
 const cssToHex = (c: string | undefined, fallback: number): number => {
@@ -167,20 +168,23 @@ export function Model3DPreview({
     const floatPart = model.userData?.floatPart as THREE.Object3D | undefined;
     const floatBaseY = floatPart?.position.y ?? 0;
 
+    const guard = createFrameLoopGuard({ label: 'model-3d-preview' });
     const loop = () => {
-      const dt = Math.min(0.05, clock.getDelta());
-      const t = clock.elapsedTime;
-      if (!dragging) {
-        idleTime += dt;
-        if (autoRotate && idleTime > 0.8) yaw += dt * 0.45;
-      }
-      pivot.rotation.y = yaw;
-      pivot.rotation.x = pitch;
-      for (let i = 0; i < spinList.length; i++) {
-        spinList[i].rotation.y += dt * ((spinList[i].userData?.spin as number) ?? 1);
-      }
-      if (floatPart) floatPart.position.y = floatBaseY + Math.sin(t * 2.2) * 0.05;
-      renderer.render(scene, camera);
+      guard.run(() => {
+        const dt = Math.min(0.05, clock.getDelta());
+        const t = clock.elapsedTime;
+        if (!dragging) {
+          idleTime += dt;
+          if (autoRotate && idleTime > 0.8) yaw += dt * 0.45;
+        }
+        pivot.rotation.y = yaw;
+        pivot.rotation.x = pitch;
+        for (let i = 0; i < spinList.length; i++) {
+          spinList[i].rotation.y += dt * ((spinList[i].userData?.spin as number) ?? 1);
+        }
+        if (floatPart) floatPart.position.y = floatBaseY + Math.sin(t * 2.2) * 0.05;
+        renderer.render(scene, camera);
+      });
       raf = requestAnimationFrame(loop);
     };
     loop();

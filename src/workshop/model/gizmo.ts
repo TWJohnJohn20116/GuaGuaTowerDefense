@@ -8,6 +8,8 @@
  * 螢幕座標系與 DOM 一致：x 向右、y 向下、單位像素。
  */
 
+import { clamp } from '@/utils/clamp';
+
 export type GizmoAxis = 'x' | 'y' | 'z';
 export type GizmoTool = 'translate' | 'rotate' | 'scale';
 export type ViewPreset = 'front' | 'back' | 'left' | 'right' | 'top' | 'iso';
@@ -31,8 +33,6 @@ export const AXIS_VECTOR: Record<GizmoAxis, Vec3Like> = {
   y: { x: 0, y: 1, z: 0 },
   z: { x: 0, y: 0, z: 1 },
 };
-
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 /** 沿軸取分量 */
 export function axisComponent(v: Vec3Like, axis: GizmoAxis): number {

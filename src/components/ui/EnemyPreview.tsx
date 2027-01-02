@@ -2,6 +2,7 @@ import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { drawEnemyModel } from '@/utils/enemyRenderer';
 import { PREVIEW_ENEMY_RADIUS, PREVIEW_FRAME, createPreviewTransform } from './previewFrame';
 import { getEnemyData } from '@/store/gameStoreUtils';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 /**
  * 敵人 Canvas 預覽元件 - 傳入 enemyId 即可顯示獨特敵人模型
@@ -48,10 +49,13 @@ const EnemyPreview = ({
       return;
     }
     let running = true;
+    const guard = createFrameLoopGuard({ label: 'enemy-preview' });
     const loop = () => {
       if (!running) return;
-      timeRef.current = Date.now();
-      draw();
+      guard.run(() => {
+        timeRef.current = Date.now();
+        draw();
+      });
       animRef.current = requestAnimationFrame(loop);
     };
     loop();

@@ -2,6 +2,7 @@ import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { drawTowerModel } from '@/components/game/TowerModels';
 import { drawEnemyModel } from '@/utils/enemyRenderer';
 import { TOWER_DATA } from '@/data/gameData';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 // 塔攻擊類型
 type AttackType = 'projectile' | 'laser' | 'lightning' | 'flame' | 'wind' | 'none';
@@ -555,9 +556,12 @@ const TowerShootPreview = ({
 
   useEffect(() => {
     let running = true;
+    const guard = createFrameLoopGuard({ label: 'tower-shoot-preview' });
     const loop = () => {
       if (!running) return;
-      draw();
+      guard.run(() => {
+        draw();
+      });
       animRef.current = requestAnimationFrame(loop);
     };
     loop();

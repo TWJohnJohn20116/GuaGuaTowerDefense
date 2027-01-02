@@ -17,6 +17,7 @@ import { useDevStore } from '@/store/devStore';
 import { useGameStore } from '@/store/gameStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { getSnapshot, isPerfEnabled, setPerfEnabled, type PerfSnapshot } from '@/utils/perfMonitor';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 const SAMPLE_FRAMES = 240;
 const PUBLISH_MS = 250;
@@ -52,15 +53,18 @@ const useFrameSampler = (active: boolean): FrameStats => {
     let last = performance.now();
     frameTimesRef.current = [];
 
+    const guard = createFrameLoopGuard({ label: 'stress-test-hud' });
     const loop = (now: number) => {
-      const dt = now - last;
-      last = now;
-      // 分頁切到背景時 dt 會是幾百毫秒，不該算進幀時間
-      if (dt > 0 && dt < 1000) {
-        const buf = frameTimesRef.current;
-        buf.push(dt);
-        if (buf.length > SAMPLE_FRAMES) buf.shift();
-      }
+      guard.run(() => {
+        const dt = now - last;
+        last = now;
+        // 分頁切到背景時 dt 會是幾百毫秒，不該算進幀時間
+        if (dt > 0 && dt < 1000) {
+          const buf = frameTimesRef.current;
+          buf.push(dt);
+          if (buf.length > SAMPLE_FRAMES) buf.shift();
+        }
+      });
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);

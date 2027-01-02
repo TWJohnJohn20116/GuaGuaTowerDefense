@@ -3,15 +3,8 @@
  */
 import type { KeyBindings } from '@/types/game';
 import type { Language } from '@/i18n';
-import {
-  DEFAULT_HUD_LAYOUT,
-  useSettingsStore,
-  type HudLayoutState,
-  type SettingsState,
-} from '@/store/settingsStore';
-import { DEFAULT_KEY_BINDINGS } from '@/store/gameStoreUtils';
-import { useGameStore } from '@/store/gameStore';
-import { useLanguageStore } from '@/i18n';
+import type { HudLayoutState, SettingsState } from '@/store/settingsStore';
+import type { GameStore } from '@/store/gameStoreTypes';
 import { APP_VERSION } from '@/services/updateService';
 import { saveStoredSettingsFile } from '@/services/settingsFileDb';
 import {
@@ -22,6 +15,29 @@ import {
 } from '@/services/settingsExportSections';
 
 const SETTINGS_EXPORT_VERSION = 2;
+
+/** 由入口注入的 store 存取器（避免 service → store 的執行期依賴與循環 import） */
+interface SettingsExportBridge {
+  getSettings: () => SettingsState;
+  setSettingsAll: (partial: Partial<Pick<SettingsState, 'themeId' | 'visual' | 'gameplay' | 'audio' | 'controls' | 'hudLayout'>>) => void;
+  getGame: () => GameStore;
+  setGameState: (partial: Partial<GameStore>) => void;
+  getLanguage: () => Language;
+  setLanguage: (language: Language) => Promise<void> | void;
+  getDefaultHudLayout: () => HudLayoutState;
+  getDefaultKeyBindings: () => KeyBindings;
+}
+
+let bridge: SettingsExportBridge | null = null;
+
+export function setSettingsExportBridge(next: SettingsExportBridge): void {
+  bridge = next;
+}
+
+function requireBridge(): SettingsExportBridge {
+  if (!bridge) throw new Error('[settingsExport] store bridge 尚未注入');
+  return bridge;
+}
 
 interface SettingsExportGamePrefs {
   soundEnabled: boolean;
@@ -72,8 +88,9 @@ function collectSettingsExportPayload(
   const sections = selectedSections(selection);
   if (sections.length === 0) return null;
 
-  const store = useSettingsStore.getState();
-  const game = useGameStore.getState();
+  const b = requireBridge();
+  const store = b.getSettings();
+  const game = b.getGame();
   const payload: SettingsExportPayload = {
     version: SETTINGS_EXPORT_VERSION,
     exportedAt: new Date().toISOString(),
@@ -82,7 +99,7 @@ function collectSettingsExportPayload(
   };
 
   if (selection.language) {
-    payload.language = useLanguageStore.getState().language;
+    payload.language = b.getLanguage();
   }
 
   const settings: SettingsExportPayload['settings'] = {};
@@ -224,13 +241,13 @@ function applySettingsPayload(
     if (sections.has('controls') && payload.settings.controls) partial.controls = payload.settings.controls;
     if (sections.has('hudLayout') && payload.settings.hudLayout) {
       partial.hudLayout = {
-        ...DEFAULT_HUD_LAYOUT,
+        ...requireBridge().getDefaultHudLayout(),
         ...(payload.settings.hudLayout as Partial<HudLayoutState>),
       };
     }
   }
   if (Object.keys(partial).length > 0) {
-    useSettingsStore.getState().setAll(partial);
+    requireBridge().setSettingsAll(partial);
   }
 
   const gp = payload.gamePrefs;
@@ -243,25 +260,24 @@ function applySettingsPayload(
       if (typeof gp.musicVolume === 'number') gamePatch.musicVolume = clamp01(gp.musicVolume);
     }
     if (sections.has('keyBindings') && gp.keyBindings) {
-      gamePatch.keyBindings = { ...DEFAULT_KEY_BINDINGS, ...gp.keyBindings };
+      gamePatch.keyBindings = { ...requireBridge().getDefaultKeyBindings(), ...gp.keyBindings };
     }
     if (Object.keys(gamePatch).length > 0) {
-      useGameStore.setState(gamePatch);
+      requireBridge().setGameState(gamePatch);
     }
     if (sections.has('gameSpeed') && typeof gp.gameSpeed === 'number') {
-      useGameStore.getState().setGameSpeed(Math.max(0.25, Math.min(10, gp.gameSpeed)));
+      requireBridge().getGame().setGameSpeed(Math.max(0.25, Math.min(10, gp.gameSpeed)));
     }
   }
 
   if (sections.has('language') && payload.language) {
     // 非基準語言是按需載入的非同步操作；載入失敗已由 store 內部吞掉
-    void useLanguageStore.getState().setLanguage(payload.language);
+    void requireBridge().setLanguage(payload.language);
   }
 
   if (sections.has('gameplay')) {
-    useGameStore.getState().setQuickPlaceMode(
-      useSettingsStore.getState().gameplay.quickPlaceDefault,
-    );
+    const b = requireBridge();
+    b.getGame().setQuickPlaceMode(b.getSettings().gameplay.quickPlaceDefault);
   }
 
   void import('@/services/musicService').then((m) => {
