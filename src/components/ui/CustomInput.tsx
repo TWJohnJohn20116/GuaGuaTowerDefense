@@ -6,6 +6,7 @@
 import { useState, forwardRef, InputHTMLAttributes } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SearchIcon, CrossIcon, WarningIcon } from './Icons';
+import { useTranslation } from '@/i18n';
 
 interface CustomInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   icon?: string | React.ReactNode;
@@ -212,15 +213,18 @@ CustomInput.displayName = 'CustomInput';
  * 搜尋輸入框 - 預設帶搜尋圖標
  */
 export const SearchInput = forwardRef<HTMLInputElement, Omit<CustomInputProps, 'icon'>>(
-  (props, ref) => (
-    <CustomInput
-      ref={ref}
-      icon={<SearchIcon className="w-4 h-4" />}
-      placeholder="搜尋..."
-      clearable
-      {...props}
-    />
-  )
+  (props, ref) => {
+    const { t } = useTranslation();
+    return (
+      <CustomInput
+        ref={ref}
+        icon={<SearchIcon className="w-4 h-4" />}
+        clearable
+        {...props}
+        placeholder={props.placeholder ?? t.content.searchInput.placeholder}
+      />
+    );
+  }
 );
 
 SearchInput.displayName = 'SearchInput';
