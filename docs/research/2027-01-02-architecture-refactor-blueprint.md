@@ -285,6 +285,7 @@ export type EngineEvent =
 | `deea247` | test(engine)：`enemyKill.test.ts`（4 個 case：找不到回 null、無光環入帳、光環內外賞金、boss／miniboss 判定） | **run 53263035396 success** |
 | `571947c` | test(engine)：`enemyStep.test.ts`（4 個 case：普通路徑前進、中毒 DOT 扣血、凍結不前進、空敵人回傳 towers null） | 併入 run 53263408306 |
 | `8ae425f` | test(engine)：`projectileStep.test.ts`（3 個 case：直接命中扣血＋addDamage、目標消失續飛、逾時移除） | **run 53263408306 success** |
+| `8da256e` | (不可分) refactor(engine)：新增 `src/engine/towerStep.ts`（從 `updateTowers.ts` 原樣搬出塔規則；ctx 帶資料＋回呼；回傳 `income`／`autoUpgrade`／`tutorialSlow`／`enemies`／`projectiles`／`enemyInRange`／`hasNewProjectilesThisFrame`）；`updateTowers.ts` 縮成 42 行 orchestrator，依原順序套用副作用 | **run 53263816961 success** |
 
 - 效能：主 chunk 實測 856,203 bytes / 預算 1,180,000（72.6%），來源 run 53260270619 的「打包體積預算」步驟。
 - P2：`scripts/ci/boundaries.mjs` 基準已降為 0（gameLoop 對 store／services 的 import 0 條）；模擬層副作用（音效／統計／成就／教學）全部走 `LoopEventSink`，由 `gameLoopBridge.ts` 接線，預設 no-op。
@@ -294,5 +295,6 @@ export type EngineEvent =
 - P4 進度（round 3）：`src/engine/enemyStep.ts`（635 行）已從 `src/store/gameLoop/updateEnemies.ts` 原樣抽出；ctx 帶 enemies／towers／selectedPath／selectedTower／now／deltaTime 與 addDamageText／addImpactParticles／addShake 回呼；回傳 `{ enemies, towers: Tower[] | null, selectedTower }`（`towers: null` 表示本幀無塔受傷、orchestrator 不寫回）；`loopFlags` 重設留在 orchestrator。`updateEnemies.ts` 縮成 32 行。
 - P4 進度（round 4）：`src/engine/enemyKill.ts`（`resolveEnemyKill` 純函式）＋ `removeEnemy.ts` orchestrator（28 行）；測試 `src/test/enemyKill.test.ts` 4 個 case。
 - P4 進度（round 5）：補引擎行為測試 `src/test/enemyStep.test.ts`（4 個 case）與 `src/test/projectileStep.test.ts`（3 個 case）；`updateTowers.ts` 本輪評估後未動（中途 `set` 與 `upgradeTower` 的行為細節需先釐清，見下）。
-- P4 尚未做：`updateTowers.ts` 的純化（內部有錢塔收入 `set` 與 `upgradeTower` 中途呼叫、`loopFlags` 寫入，難度較高）、`stepMatch` 世界模型與 `MatchWorld` 型別、效能基線（bench／p95／stage avg／canvas 次數／冷卻比值）。
+- P4 進度（round 6）：`src/engine/towerStep.ts`（625 行）已從 `updateTowers.ts` 原樣抽出，ctx 帶 towers／enemies／projectiles／money／playerSkillStates／now／deltaTime／matchModifiers／activeProtocol／scriptTowerMods／gameSpeed 與 addDamageText／addImpactParticles／addShake／towerFired／towerDamaged／towerKilled／tutorialWantsSlow；回傳 income／autoUpgrade／tutorialSlow／enemyInRange／hasNewProjectilesThisFrame，orchestrator 依原順序套用（收入 set → upgradeTower → 教學降速 → 最終 set）。`updateTowers.ts` 縮成 42 行。至此 `src/store/gameLoop/**` 四個模擬檔全部變成 orchestrator（removeEnemy 28、updateEnemies 32、updateTowers 42、updateProjectiles 123 行）。
+- P4 尚未做：`stepMatch` 世界模型與 `MatchWorld` 型別（把四個 step 串成一幀）、`towerStep` 的行為測試、效能基線（bench／p95／stage avg／canvas 次數／冷卻比值）。
 
