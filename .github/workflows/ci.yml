@@ -134,6 +134,9 @@ jobs:
       - name: "技術債棘輪（as any／: any／eslint-disable 只准降）"
         run: node scripts/ci/guards.mjs --debt
 
+      - name: 邊界棘輪（gameLoop 不得 import 其他 store／services，只准降）
+        run: node scripts/ci/boundaries.mjs
+
       - name: 產線建置
         # TAURI_PLATFORM=windows → build.target 用 chrome105，也就是 release.yml
         # 實際出貨的那一份。不設的話 CI 會用 safari13 目標，多做一層降級轉譯，
