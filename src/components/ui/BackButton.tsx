@@ -5,7 +5,7 @@
  * 場景不准自己畫箭頭。
  */
 
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import type { GameScene } from '@/types/game';
 import { playUiHover } from '@/services/audioService';
@@ -28,8 +28,8 @@ export function BackButton({
   className = '',
 }: BackButtonProps) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
-  const goBackScene = useGameStore((s) => s.goBackScene);
+  const setScene = useShellStore((s) => s.setScene);
+  const goBackScene = useShellStore((s) => s.goBackScene);
 
   const handleClick = () => {
     if (onClick) {

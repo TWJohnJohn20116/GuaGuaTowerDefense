@@ -1,4 +1,4 @@
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { MapIcon } from '@/components/ui/Icons';
 import type { GameScene } from '@/types/game';
@@ -21,8 +21,8 @@ const SCENES: GameScene[] = [
  */
 export function SceneJumpSection() {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
-  const current = useGameStore((s) => s.scene);
+  const setScene = useShellStore((s) => s.setScene);
+  const current = useShellStore((s) => s.scene);
 
   return (
     <DevSection

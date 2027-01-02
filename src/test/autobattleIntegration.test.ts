@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PATH, DIFFICULTY_MODIFIERS, PATHS } from '@/data/gameData';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { buildContext } from '@/store/autobattle/context';
 import { decide } from '@/store/autobattle/decide';
 import { executeDecision } from '@/store/autobattle/execute';
@@ -9,8 +10,8 @@ import type { TowerType } from '@/types/game';
 
 const setupMatch = () => {
   const path = PATHS[DEFAULT_PATH];
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: path ?? null,
     towers: [],

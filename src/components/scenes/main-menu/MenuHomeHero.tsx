@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { Btn, Dot } from '@/components/hl';
 import { HOME_HERO_CLASS } from '@/data/mainMenuHome';
@@ -24,7 +24,7 @@ const SPIN_SLOW = { duration: 90, repeat: Infinity, ease: 'linear' as const };
  */
 export function MenuHomeHero({ focused, onFocus }: { focused: boolean; onFocus: () => void }) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
 
   return (
     <section className={HOME_HERO_CLASS}>

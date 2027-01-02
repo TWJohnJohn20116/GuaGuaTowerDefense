@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useModStore } from '@/store/modStore';
 import { PATHS, DIFFICULTY_MODIFIERS } from '@/data/gameData';
 import { listCampaignLevels, startCampaignLevel } from '@/workshop/campaign';
@@ -38,7 +39,7 @@ import {
 export default function PathSelection() {
   const { t } = useTranslation();
   const startGame = useGameStore((state) => state.startGame);
-  const goBackScene = useGameStore((state) => state.goBackScene);
+  const goBackScene = useShellStore((state) => state.goBackScene);
 
   const [category, setCategory] = useState<MapCategory>('advanced');
   const [activeKey, setActiveKey] = useState<string | null>(null);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDevStore } from '@/store/devStore';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { useTalentStore } from '@/store/talentStore';
 import { useShopStore } from '@/store/shopStore';
@@ -159,7 +160,7 @@ const FlowControl = () => {
   const pauseGame = useGameStore((s) => s.pauseGame);
   const resumeGame = useGameStore((s) => s.resumeGame);
   const resetGame = useGameStore((s) => s.resetGame);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const resetDevState = useDevStore((s) => s.resetDevState);
 
   return (
@@ -220,7 +221,7 @@ const SnapshotControl = () => {
       const state = useGameStore.getState();
       // 僅保存可序列化的關鍵欄位
       const snapshot = {
-        scene: state.scene,
+        scene: useShellStore.getState().scene,
         isPlaying: state.isPlaying,
         isPaused: state.isPaused,
         money: state.money,
@@ -308,7 +309,7 @@ const StateExport = () => {
   const copyState = async () => {
     const state = useGameStore.getState();
     const summary = {
-      scene: state.scene,
+      scene: useShellStore.getState().scene,
       money: state.money,
       health: state.health,
       score: state.score,

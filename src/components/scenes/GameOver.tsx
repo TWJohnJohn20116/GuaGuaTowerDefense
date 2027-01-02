@@ -14,6 +14,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useShopStore, calculateCoinReward } from '@/store/shopStore';
 import { useTalentStore } from '@/store/talentStore';
 import { useStatsStore } from '@/store/statsStore';
@@ -46,7 +47,7 @@ export default function GameOver() {
   const placementStats = useGameStore((s) => s.placementStats);
   const upgradeStats = useGameStore((s) => s.upgradeStats);
   const selectedPath = useGameStore((s) => s.selectedPath);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const resetGame = useGameStore((s) => s.resetGame);
   const startGame = useGameStore((s) => s.startGame);
   const gameDifficulty = useGameStore((s) => s.gameDifficulty);

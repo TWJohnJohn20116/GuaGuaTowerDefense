@@ -6,7 +6,7 @@
 
 import { useTranslation } from '@/i18n';
 import { useReplayStore } from '@/store/replayStore';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { ChartIcon, ChevronRightIcon, PlayIcon } from '@/components/ui/Icons';
 import { Btn, Deck, Empty, SegHead } from '@/components/hl';
 
@@ -15,7 +15,7 @@ export function GameEndReplayPanel() {
   const g = t.gameEnd;
   const replayId = useReplayStore((s) => s.lastSessionReplayId);
   const getReplay = useReplayStore((s) => s.getReplay);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
 
   const replay = replayId ? getReplay(replayId) : undefined;
 

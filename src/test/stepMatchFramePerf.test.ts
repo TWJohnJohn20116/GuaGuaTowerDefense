@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { createNeutralMatchModifiers } from '@/store/matchModifiers';
 import { makeEnemy, makeTower } from '@/test/fixtures';
@@ -39,8 +40,8 @@ const buildScene = () => {
     }));
   }
   usePrefsStore.setState({ gameSpeed: 1 });
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: PATHS[DEFAULT_PATH] ?? null,
     enemies,

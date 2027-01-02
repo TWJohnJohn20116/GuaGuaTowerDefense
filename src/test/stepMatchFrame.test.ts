@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { createNeutralMatchModifiers } from '@/store/matchModifiers';
 import { makeEnemy, makeTower } from '@/test/fixtures';
@@ -15,8 +16,8 @@ const FRAME_MS = 16;
 
 const setup = () => {
   usePrefsStore.setState({ gameSpeed: 1 });
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: PATHS[DEFAULT_PATH] ?? null,
     // zigzag 起點 (0,6)；塔放在 (0.5,5.5) 讓 basic 塔的射程（4）覆蓋到

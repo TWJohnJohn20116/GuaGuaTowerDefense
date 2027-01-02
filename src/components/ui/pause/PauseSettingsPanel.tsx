@@ -4,7 +4,7 @@
  */
 
 import { motion } from 'framer-motion';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -36,7 +36,7 @@ export function PauseSettingsPanel() {
  const toggleMusic = usePrefsStore((st) => st.toggleMusic);
  const setSoundVolume = usePrefsStore((st) => st.setSoundVolume);
  const setMusicVolume = usePrefsStore((st) => st.setMusicVolume);
- const openSettingsFromPause = useGameStore((st) => st.openSettingsFromPause);
+ const openSettingsFromPause = useShellStore((st) => st.openSettingsFromPause);
 
  const visual = useSettingsStore((st) => st.visual);
  const gameplay = useSettingsStore((st) => st.gameplay);

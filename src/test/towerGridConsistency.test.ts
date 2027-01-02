@@ -10,6 +10,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { DEFAULT_PATH, DIFFICULTY_MODIFIERS, PATHS } from '@/data/gameData';
 import {
   DEFAULT_TOWER_RADIUS,
@@ -22,8 +23,8 @@ import type { MapPoint } from '@/types/game';
 const MAP = PATHS[DEFAULT_PATH];
 
 const resetMatch = () => {
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: MAP ?? null,
     towers: [],

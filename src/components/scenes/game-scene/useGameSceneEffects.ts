@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useStatsStore } from '@/store/statsStore';
@@ -59,7 +60,7 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   const pauseGame = useGameStore((s) => s.pauseGame);
   const resumeGame = useGameStore((s) => s.resumeGame);
   const setGameSpeed = usePrefsStore((s) => s.setGameSpeed);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const resetGame = useGameStore((s) => s.resetGame);
   const keyBindings = usePrefsStore((s) => s.keyBindings);
   const runAutoBattleLogic = useGameStore((s) => s.runAutoBattleLogic);
@@ -669,7 +670,3 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   }, [isPaused, isGameOver, waveActive, gameSpeed, selectedPath, currentWave, spawnEnemy, stepMatchFrame, updateSkills, updatePlayerSkills, takeDamage, runAutoBattleLogic, updateVisualEffects, addImpactParticles, addDeathAnimation, addMoneyText]);
 
   // ===== 計算倒數顯示條件 =====
-  const showCountdown = autoStartWave && !waveActive && !isPaused && !isGameOver && !pendingProtocolChoices && (endlessMode || maxWaves === 0 || currentWave < maxWaves);
-
-  return { countdown, showCountdown };
-}

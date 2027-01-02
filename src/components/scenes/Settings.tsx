@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { DEFAULT_KEY_BINDINGS } from '@/store/gameStoreUtils';
@@ -47,7 +48,7 @@ interface NavItem {
 
 export default function Settings() {
   const { t } = useTranslation();
-  const goBackScene = useGameStore((s) => s.goBackScene);
+  const goBackScene = useShellStore((s) => s.goBackScene);
   const setQuickPlaceMode = useGameStore((s) => s.setQuickPlaceMode);
   const setKeyBinding = usePrefsStore((s) => s.setKeyBinding);
   const gameplay = useSettingsStore((s) => s.gameplay);

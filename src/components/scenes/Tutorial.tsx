@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTutorialStore } from '@/store/tutorialStore';
 import { SceneShell } from '@/components/ui/SceneShell';
 import { Btn, Chip, Deck, Key, Num, SegHead, TopBar } from '@/components/hl';
@@ -89,7 +90,7 @@ export default function Tutorial() {
   const [modStep, setModStep] = useState(0);
 
   const startGame = useGameStore((s) => s.startGame);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const startTutorial = useTutorialStore((s) => s.startTutorial);
 
   const handleStartInteractiveTutorial = () => {

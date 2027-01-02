@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { computeTalentModifiers, useTalentStore, type TalentModifiers } from '@/store/talentStore';
 import { createMatchModifiers, createNeutralMatchModifiers } from '@/store/matchModifiers';
 import { createEmptyMatchState } from '@/store/matchState';
@@ -18,8 +19,8 @@ import type { MatchModifiers } from '@/types/matchModifiers';
 const FRAME_MS = 16;
 
 const setup = (matchModifiers: MatchModifiers) => {
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: PATHS[DEFAULT_PATH] ?? null,
     towers: [makeTower({ id: 't-snapshot', type: 'basic', pos: { x: 5.5, y: 5.5 }, rotation: 0, lastFireTime: 0 })],

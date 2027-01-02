@@ -8,7 +8,7 @@
 import { useMemo, useState, useEffect, useCallback, type WheelEvent } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from '@/i18n';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { isTalentTypingTarget, resolveTalentEscape } from '@/data/talentEscape';
 import {
   TALENT_NODES,
@@ -41,7 +41,7 @@ export default function TalentTree() {
   const upgradeTalent = useTalentStore((s) => s.upgradeTalent);
   const refundOneRank = useTalentStore((s) => s.refundOneRank);
   const resetTalents = useTalentStore((s) => s.resetTalents);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
 
   const [selectedNode, setSelectedNode] = useState<TalentNodeType | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);

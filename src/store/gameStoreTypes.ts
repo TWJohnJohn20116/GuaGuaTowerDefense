@@ -1,5 +1,5 @@
 import type { 
-  GameScene, Enemy, Tower, Projectile, 
+  Enemy, Tower, Projectile, 
   MapPoint, TowerType, TargetPriority,
   TowerData, UpgradePath, GameDifficulty, DifficultyModifiers,
   DamageText, ImpactParticle, DeathAnimation, PathConfig
@@ -54,25 +54,6 @@ interface LastStartArgs {
 }
 
 export interface GameStore {
-  // 场景状态
-  scene: GameScene;
-  // 場景歷史堆疊：用於 BackButton 智能返回（最舊在 0，最新在尾部）
-  sceneHistory: GameScene[];
-  setScene: (scene: GameScene) => void;
-  // 返回上一個場景（pop history），若無則回到 mainMenu
-  goBackScene: () => void;
-  /** 百科深層連結（打開後由百科頁消費） */
-  encyclopediaDeepLink: EncyclopediaDeepLink | null;
-  /** 暫停介面內嵌圖鑑（不跳轉場景） */
-  pauseEncyclopediaFocus: EncyclopediaDeepLink | null;
-  /** 從暫停中的本局跳轉百科後，返回 game 時恢復暫停疊層 */
-  resumePauseOnGameReturn: boolean;
-  openEncyclopedia: (link: EncyclopediaDeepLink) => void;
-  /** 從暫停介面（含內嵌圖鑑）跳轉完整設定，返回時恢復暫停 */
-  openSettingsFromPause: () => void;
-  openPauseEncyclopedia: (link: EncyclopediaDeepLink) => void;
-  closePauseEncyclopedia: () => void;
-
   // 游戏状态
   isPlaying: boolean;
   isPaused: boolean;

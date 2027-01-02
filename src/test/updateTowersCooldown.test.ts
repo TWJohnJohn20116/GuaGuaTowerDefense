@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { DEFAULT_PATH, DIFFICULTY_MODIFIERS, PATHS } from '@/data/gameData';
 import { makeEnemy, makeSkill, makeTower } from '@/test/fixtures';
 import type { Enemy, Tower } from '@/types/game';
@@ -19,8 +20,8 @@ import type { Enemy, Tower } from '@/types/game';
 const FRAME_MS = 16;
 
 const setup = (towers: Tower[], enemies: Enemy[]) => {
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: PATHS[DEFAULT_PATH] ?? null,
     towers,

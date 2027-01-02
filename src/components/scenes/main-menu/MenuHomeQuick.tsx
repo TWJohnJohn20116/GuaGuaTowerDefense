@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { EASE_OUT, SPRING_SOFT } from '@/utils/motionTokens';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useShopStore } from '@/store/shopStore';
 import { useTalentStore } from '@/store/talentStore';
 import { useAchievementStore } from '@/store/achievementStore';
@@ -56,7 +56,7 @@ interface QuickProps {
 
 export function MenuHomeQuickLeft({ focused, onFocus }: QuickProps) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const coins = useShopStore((s) => s.coins);
   const playerAchievements = useAchievementStore((s) => s.playerAchievements);
 
@@ -106,7 +106,7 @@ export function MenuHomeQuickLeft({ focused, onFocus }: QuickProps) {
 
 export function MenuHomeQuickRight({ focused, onFocus }: QuickProps) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const talentPoints = useTalentStore((s) => s.talentPoints);
   const projects = useWorkshopStore((s) => s.projects);
 

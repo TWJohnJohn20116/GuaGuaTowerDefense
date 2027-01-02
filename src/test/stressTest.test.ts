@@ -20,10 +20,11 @@ import { DEFAULT_PATH, DIFFICULTY_MODIFIERS, PATHS } from '@/data/gameData';
 import { findTowerOverlaps } from '@/test/contracts/gridTowerMismatches';
 import { pathClearance, pathWidthOf, sampleBuildablePoints } from '@/data/mapGeometry';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 
 const setupMatch = () => {
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: PATHS[DEFAULT_PATH] ?? null,
     towers: [],
@@ -147,7 +148,8 @@ describe('壓測灌進 store', () => {
   });
 
   it('不在遊戲場景時拒絕灌入（回報原因，不改狀態）', () => {
-    useGameStore.setState({ scene: 'mainMenu', enemies: [], towers: [] });
+    useShellStore.setState({ scene: 'mainMenu' });
+    useGameStore.setState({ enemies: [], towers: [] });
 
     const result = useGameStore.getState().spawnStressEntities(1000, 10);
 

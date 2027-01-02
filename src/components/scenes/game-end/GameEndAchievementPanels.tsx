@@ -7,7 +7,7 @@
 
 import { useMemo, useCallback } from 'react';
 import type React from 'react';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useAchievementStore } from '@/store/achievementStore';
 import { getAchievement } from '@/data/achievementData';
 import { RARITY_CONFIG } from '@/types/achievement';
@@ -30,7 +30,7 @@ interface Props {
 
 export function GameEndAchievementPanels({ unlockedIds, children }: Props) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const playerAchievements = useAchievementStore((s) => s.playerAchievements);
   const {
     getAchievementStatus,

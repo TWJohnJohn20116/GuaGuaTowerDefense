@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { useGameStore } from '@/store/gameStore';
 import { usePrefsStore } from '@/store/prefsStore';
+import { useShellStore } from '@/store/shellStore';
 import { setAudioPrefsProvider, setSfxGateProvider } from '@/services/audioService';
 import { setAudioDownloadStoreProvider } from '@/services/audioCache/audioFetchService';
 import { useAudioDownloadStore } from '@/store/audioDownloadStore';
@@ -32,26 +33,29 @@ setMusicStoreBridge({
   getGame: () => {
     const game = useGameStore.getState();
     const prefs = usePrefsStore.getState();
-    return { musicEnabled: prefs.musicEnabled, musicVolume: prefs.musicVolume, isPaused: game.isPaused, scene: game.scene };
+    const shell = useShellStore.getState();
+    return { musicEnabled: prefs.musicEnabled, musicVolume: prefs.musicVolume, isPaused: game.isPaused, scene: shell.scene };
   },
   subscribeGame: (listener) => {
-    // 音樂偏好（prefsStore）與遊戲狀態（gameStore）是兩個 store：任一變動都轉成 MusicGameSnapshot 通知
-    const unsubGame = useGameStore.subscribe((state, prev) => {
-      const prefs = usePrefsStore.getState();
-      listener(
-        { musicEnabled: prefs.musicEnabled, musicVolume: prefs.musicVolume, isPaused: state.isPaused, scene: state.scene },
-        { musicEnabled: prefs.musicEnabled, musicVolume: prefs.musicVolume, isPaused: prev.isPaused, scene: prev.scene },
-      );
-    });
-    const unsubPrefs = usePrefsStore.subscribe((state, prev) => {
-      if (state.musicEnabled === prev.musicEnabled && state.musicVolume === prev.musicVolume) return;
+    // 音樂偏好（prefsStore）／遊戲狀態（gameStore）／場景（shellStore）三個 store：任一欄位變動就轉成 MusicGameSnapshot 通知
+    const snapshot = () => {
       const game = useGameStore.getState();
-      listener(
-        { musicEnabled: state.musicEnabled, musicVolume: state.musicVolume, isPaused: game.isPaused, scene: game.scene },
-        { musicEnabled: prev.musicEnabled, musicVolume: prev.musicVolume, isPaused: game.isPaused, scene: game.scene },
-      );
-    });
-    return () => { unsubGame(); unsubPrefs(); };
+      const prefs = usePrefsStore.getState();
+      const shell = useShellStore.getState();
+      return { musicEnabled: prefs.musicEnabled, musicVolume: prefs.musicVolume, isPaused: game.isPaused, scene: shell.scene };
+    };
+    let prev = snapshot();
+    const notify = () => {
+      const next = snapshot();
+      if (next.musicEnabled === prev.musicEnabled && next.musicVolume === prev.musicVolume && next.isPaused === prev.isPaused && next.scene === prev.scene) return;
+      const before = prev;
+      prev = next;
+      listener(next, before);
+    };
+    const unsubGame = useGameStore.subscribe(notify);
+    const unsubPrefs = usePrefsStore.subscribe(notify);
+    const unsubShell = useShellStore.subscribe(notify);
+    return () => { unsubGame(); unsubPrefs(); unsubShell(); };
   },
   subscribeMenuMusic: (listener) =>
     useMenuMusicStore.subscribe((state, prev) => {

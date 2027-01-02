@@ -2,7 +2,7 @@
  * 圖鑑 · 跳轉 Mod 編輯器波次分頁
  */
 import { useModStore } from '@/store/modStore';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { WaterWaveIcon } from '@/components/ui/Icons';
 import { Btn } from '@/components/hl';
 import { useTranslation } from '@/i18n';
@@ -20,7 +20,7 @@ export function EncyclopediaModWaveLink({ modId, waveSetId, className = '' }: En
   const setEditingMod = useModStore((s) => s.setEditingMod);
   const setModEditorFocus = useModStore((s) => s.setModEditorFocus);
   const setWorkshopTab = useModStore((s) => s.setWorkshopTab);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
 
   if (!modId) return null;
   const mod = mods.find((item) => item.metadata.id === modId);

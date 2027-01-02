@@ -8,6 +8,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import {
   HomeIcon, ChartIcon, GearIcon,
@@ -43,8 +44,8 @@ export const PauseOverlay = ({ onResume, onQuit }: PauseOverlayProps) => {
   const endlessMode = useGameStore((s) => s.endlessMode);
   const score = useGameStore((s) => s.score);
   const isPaused = useGameStore((s) => s.isPaused);
-  const pauseEncyclopediaFocus = useGameStore((s) => s.pauseEncyclopediaFocus);
-  const closePauseEncyclopedia = useGameStore((s) => s.closePauseEncyclopedia);
+  const pauseEncyclopediaFocus = useShellStore((s) => s.pauseEncyclopediaFocus);
+  const closePauseEncyclopedia = useShellStore((s) => s.closePauseEncyclopedia);
 
   // 內嵌圖鑑開啟時，ESC 先關閉圖鑑而非恢復遊戲
   useEffect(() => {

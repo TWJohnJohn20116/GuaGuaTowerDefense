@@ -2,7 +2,7 @@
  * 暫停介面 · 敵人特性標籤（單一狀態，滑過可看說明） */
 
 import type { EnemyType } from '@/types/game';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { playUiHover } from '@/services/audioService';
 import type { EnemyTraitTag } from './pauseEnemyTraits';
@@ -21,7 +21,7 @@ interface PauseEnemyTraitChipProps {
 
 export function PauseEnemyTraitChip({ tag, enemyType }: PauseEnemyTraitChipProps) {
  const { t } = useTranslation();
- const openPauseEncyclopedia = useGameStore((s) => s.openPauseEncyclopedia);
+ const openPauseEncyclopedia = useShellStore((s) => s.openPauseEncyclopedia);
 
  return (
  <button

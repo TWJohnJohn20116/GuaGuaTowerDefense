@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTutorialStore } from '@/store/tutorialStore';
 import { useTranslation } from '@/i18n';
@@ -42,7 +43,7 @@ export default function GameScene() {
   const waveActive = useGameStore((s) => s.waveActive);
   const resumeGame = useGameStore((s) => s.resumeGame);
   const resetGame = useGameStore((s) => s.resetGame);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const tutorialActive = useTutorialStore((s) => s.isActive);
 
   const [pauseMenuOpen, setPauseMenuOpen] = useState(false);

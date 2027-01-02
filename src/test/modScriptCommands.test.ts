@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyModScriptCommands } from '@/mod-script/commands';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { DEFAULT_PATH, PATHS, DIFFICULTY_MODIFIERS } from '@/data/gameData';
 import { makeEnemy } from '@/test/fixtures';
 import type { ModScriptCommand } from '@/types/modScript';
@@ -16,8 +17,8 @@ import { sampleBuildablePoints } from '@/data/mapGeometry';
 const source = { scriptId: 'script-1', scriptName: '測試腳本' };
 
 const reset = (): void => {
+  useShellStore.setState({ scene: 'game' });
   useGameStore.setState({
-    scene: 'game',
     selectedPath: DEFAULT_PATH,
     activeMap: PATHS[DEFAULT_PATH] ?? null,
     towers: [],

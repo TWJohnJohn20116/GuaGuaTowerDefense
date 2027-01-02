@@ -3,7 +3,7 @@
 
 import type { ReactNode } from 'react';
 
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { keyCodeToDisplayName } from '@/components/scenes/settings/SettingsTabs';
 import type { KeyAction } from '@/types/game';
@@ -16,7 +16,7 @@ import { useTranslation } from '@/i18n';
 export function PauseKeyShortcuts() {
  const { t } = useTranslation();
  const keyBindings = usePrefsStore((s) => s.keyBindings);
- const openSettingsFromPause = useGameStore((s) => s.openSettingsFromPause);
+ const openSettingsFromPause = useShellStore((s) => s.openSettingsFromPause);
 
  const shortcutRows: {
  action: KeyAction;

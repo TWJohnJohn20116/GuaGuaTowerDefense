@@ -1,7 +1,7 @@
 import type React from 'react';
 import { motion } from 'framer-motion';
 import { EASE_OUT } from '@/utils/motionTokens';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useStatsStore } from '@/store/statsStore';
 import { useTranslation } from '@/i18n';
 import type { HomeFocusTarget, HomeGroupId, HomeGroupScene } from '@/data/mainMenuHome';
@@ -48,7 +48,7 @@ export function MenuHomeGroups({
   onFocus: (id: HomeFocusTarget) => void;
 }) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
   const globalStats = useStatsStore((s) => s.globalStats);
   const personalBests = useStatsStore((s) => s.personalBests);
 

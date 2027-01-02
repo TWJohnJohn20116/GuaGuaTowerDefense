@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { FADE_OUT, SPRING_SOFT } from '@/utils/motionTokens';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useDevStore } from '@/store/devStore';
 import { PATHS } from '@/data/gameData';
@@ -81,7 +82,7 @@ const SCENE_COMPONENTS: Record<GameScene, ComponentType> = {
 
 function App() {
   const { t } = useTranslation();
-  const scene = useGameStore((state) => state.scene);
+  const scene = useShellStore((state) => state.scene);
   const isPaused = useGameStore((state) => state.isPaused);
   const animationsEnabled = useSettingsStore((s) => s.visual.animationsEnabled);
   const themeId = useSettingsStore((s) => s.themeId);
@@ -109,7 +110,7 @@ function App() {
         window.location.hash.replace(/^#/, '') ||
         new URLSearchParams(window.location.search).get('scene');
       if (!target) return;
-      useGameStore.getState().setScene(target as GameScene);
+      useShellStore.getState().setScene(target as GameScene);
       useDevStore.getState().setTestScene(null);
       // 視覺驗證／除錯：直跳 game 時若還沒有對局，就開一局，
       // 否則 canvas 沒有地圖，截圖只會拍到一張空紙（過去的驗證一直在驗空畫面）。

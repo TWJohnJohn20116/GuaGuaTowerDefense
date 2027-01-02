@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useDevStore } from '@/store/devStore';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import {
   STRESS_DEFAULT_ENEMIES,
@@ -40,7 +41,7 @@ export const StressTestSection = () => {
   const [enemyScale, setEnemyScale] = useState<EnemyScale>('10000');
   const [towerScale, setTowerScale] = useState<TowerScale>('100');
 
-  const scene = useGameStore((s) => s.scene);
+  const scene = useShellStore((s) => s.scene);
   const enemyCount = useGameStore((s) => s.enemies.length);
   const towerCount = useGameStore((s) => s.towers.length);
   const spawnStressEntities = useGameStore((s) => s.spawnStressEntities);

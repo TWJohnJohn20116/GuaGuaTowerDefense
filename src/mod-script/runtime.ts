@@ -370,13 +370,14 @@ class ModScriptRuntime {
 /** 建立給腳本的唯讀快照（動態 import，避免 store↔runtime 靜態循環） */
 async function buildSnapshot(): Promise<ModScriptStateSnapshot> {
   const { useGameStore } = await import('@/store/gameStore');
+  const { useShellStore } = await import('@/store/shellStore');
   const state = useGameStore.getState();
   const enemiesByType: Record<string, number> = {};
   for (const enemy of state.enemies) {
     enemiesByType[enemy.type] = (enemiesByType[enemy.type] ?? 0) + 1;
   }
   return {
-    scene: state.scene,
+    scene: useShellStore.getState().scene,
     wave: state.currentWave,
     maxWaves: state.maxWaves,
     endless: state.endlessMode,

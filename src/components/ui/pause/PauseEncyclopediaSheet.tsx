@@ -3,7 +3,7 @@
 
 import { motion } from 'framer-motion';
 import type { EncyclopediaDeepLink } from '@/store/gameStoreTypes';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { BackButton } from '@/components/ui/BackButton';
 import { BooksIcon, GearIcon, OpenBookIcon } from '@/components/ui/Icons';
@@ -24,8 +24,8 @@ interface PauseEncyclopediaSheetProps {
 export function PauseEncyclopediaSheet({ focus, onClose }: PauseEncyclopediaSheetProps) {
  const { t } = useTranslation();
  const g = t.game;
- const openEncyclopedia = useGameStore((s) => s.openEncyclopedia);
- const openSettingsFromPause = useGameStore((s) => s.openSettingsFromPause);
+ const openEncyclopedia = useShellStore((s) => s.openEncyclopedia);
+ const openSettingsFromPause = useShellStore((s) => s.openSettingsFromPause);
  const { allTowers, allEnemies, allStatusEffects } = usePauseEncyclopediaCatalog();
  const selectedEnemy = allEnemies.find((e) => e.id === focus.itemId);
  const selectedTower = allTowers.find((tw) => tw.id === focus.itemId);

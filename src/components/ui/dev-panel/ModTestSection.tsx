@@ -3,7 +3,7 @@
  */
 import { useMemo } from 'react';
 import { useModStore } from '@/store/modStore';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { PaletteIcon, PlayIcon } from '@/components/ui/Icons';
 import { DevButton, DevInfoRow } from './common';
@@ -15,7 +15,7 @@ export function ModTestSection() {
   const mods = useModStore((s) => s.mods);
   const setEditingMod = useModStore((s) => s.setEditingMod);
   const setWorkshopTab = useModStore((s) => s.setWorkshopTab);
-  const setScene = useGameStore((s) => s.setScene);
+  const setScene = useShellStore((s) => s.setScene);
 
   const sorted = useMemo(
     () => [...mods].sort((a, b) => a.loadOrder - b.loadOrder),

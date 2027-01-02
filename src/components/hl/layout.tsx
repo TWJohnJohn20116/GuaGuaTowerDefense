@@ -7,7 +7,7 @@
 import type React from 'react';
 import { IconBtn } from './controls';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { playUiHover } from '@/services/audioService';
 import type { GameScene } from '@/types/game';
@@ -26,8 +26,8 @@ export function BackKey({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const setScene = useGameStore((s) => s.setScene);
-  const goBackScene = useGameStore((s) => s.goBackScene);
+  const setScene = useShellStore((s) => s.setScene);
+  const goBackScene = useShellStore((s) => s.goBackScene);
 
   return (
     <button

@@ -10,13 +10,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TrophyIcon } from '@/components/ui/Icons';
 import { useAchievementStore } from '@/store/achievementStore';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { getAchievement } from '@/data/achievementData';
 import { RARITY_CONFIG } from '@/types/achievement';
 
 export default function AchievementNotification() {
   const { notifications, dismissNotification } = useAchievementStore();
   // 工坊與臨時局不跳成就通知：編輯時沒有「這一局」的概念，通知只會蓋住面板
-  const scene = useGameStore((s) => s.scene);
+  const scene = useShellStore((s) => s.scene);
   const isPlaytest = useGameStore((s) => s.isPlaytest);
   const [visibleNotifications, setVisibleNotifications] = useState<string[]>([]);
 

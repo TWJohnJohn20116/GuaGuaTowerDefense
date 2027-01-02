@@ -3,6 +3,7 @@ import { GAME_CONSTANTS } from '@/data/gameData';
 import { getMatchSessionReset } from '@/data/matchSessionReset';
 import { createEmptyMatchState } from '@/store/matchState';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 
 describe('match session reset', () => {
   it('clears in-match overlays that must not leak into the next run', () => {
@@ -46,6 +47,6 @@ describe('match session reset', () => {
     expect(state.money).toBe(GAME_CONSTANTS.INITIAL_MONEY);
     expect(state.currentWave).toBe(0);
     expect(state.towers).toEqual([]);
-    expect(state.scene).toBe('mainMenu');
+    expect(useShellStore.getState().scene).toBe('mainMenu');
   });
 });

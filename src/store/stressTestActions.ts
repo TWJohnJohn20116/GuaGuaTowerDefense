@@ -5,6 +5,7 @@
  * 光是 state 更新就會先卡死自己，量到的不是遊戲負載而是我們自己的寫法。
  */
 import { PATHS } from '@/data/gameData';
+import { useShellStore } from './shellStore';
 import {
   buildStressEnemies,
   buildStressTowers,
@@ -39,7 +40,7 @@ export const createStressTestActions = (get: GetState, set: SetState) => ({
     towerCount: number = STRESS_DEFAULT_TOWERS,
   ): StressSpawnResult => {
     const state = get();
-    if (state.scene !== 'game') return { enemies: 0, towers: 0, reason: 'not-in-game' };
+    if (useShellStore.getState().scene !== 'game') return { enemies: 0, towers: 0, reason: 'not-in-game' };
 
     const path = PATHS[state.selectedPath];
     const enemies = buildStressEnemies({ count: enemyCount, path });

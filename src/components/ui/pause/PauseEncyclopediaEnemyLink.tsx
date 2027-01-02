@@ -4,7 +4,7 @@
 
 import type { EnemyType, TowerType, StatusEffectType } from '@/types/game';
 import type { PlayerSkillId } from '@/data/playerSkillData';
-import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { useTranslation } from '@/i18n';
 import { OpenBookIcon } from '@/components/ui/Icons';
 import { IconBtn } from '@/components/hl';
@@ -43,7 +43,7 @@ export function PauseEncyclopediaEnemyLink({
  className?: string;
 }) {
  const { t } = useTranslation();
- const open = useGameStore((s) => s.openPauseEncyclopedia);
+ const open = useShellStore((s) => s.openPauseEncyclopedia);
  return (
  <PauseEncyclopediaIconButton
  title={t.game.pauseEncLookupEnemy}
@@ -63,7 +63,7 @@ export function PauseEncyclopediaTowerLink({
  className?: string;
 }) {
  const { t } = useTranslation();
- const open = useGameStore((s) => s.openPauseEncyclopedia);
+ const open = useShellStore((s) => s.openPauseEncyclopedia);
  const resolved = towerType ?? (towerKey ? COUNTER_KEY_TO_TOWER[towerKey] : undefined);
  if (!resolved) return null;
  return (
@@ -83,7 +83,7 @@ export function PauseEncyclopediaSkillLink({
  className?: string;
 }) {
  const { t } = useTranslation();
- const open = useGameStore((s) => s.openPauseEncyclopedia);
+ const open = useShellStore((s) => s.openPauseEncyclopedia);
  return (
  <PauseEncyclopediaIconButton
  title={t.game.pauseEncLookupSkill}
@@ -101,7 +101,7 @@ export function PauseEncyclopediaEffectLink({
  className?: string;
 }) {
  const { t } = useTranslation();
- const open = useGameStore((s) => s.openPauseEncyclopedia);
+ const open = useShellStore((s) => s.openPauseEncyclopedia);
  return (
  <PauseEncyclopediaIconButton
  title={t.game.pauseEncLookupEffect}

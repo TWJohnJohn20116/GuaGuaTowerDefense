@@ -28,6 +28,7 @@ import { resolveStatsGameMode } from './statsGameMode';
 import { playVictory, stopCustomBgm } from '@/services/audioService';
 import { useSettingsStore } from './settingsStore';
 import { usePrefsStore } from './prefsStore';
+import { useShellStore } from './shellStore';
 // 事件匯流排接線：把 gameLoop 的 LoopEventSink 接到音效／統計／成就／教學（見 gameLoopBridge.ts）
 import './gameLoopBridge';
 
@@ -46,11 +47,6 @@ const applyTalentToDifficultyModifiers = (
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   // 初始狀態
-  scene: 'mainMenu',
-  sceneHistory: [],
-  encyclopediaDeepLink: null,
-  pauseEncyclopediaFocus: null,
-  resumePauseOnGameReturn: false,
   isPlaying: false,
   isPaused: false,
   isGameOver: false,
@@ -130,88 +126,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   ...AUTO_BATTLE_INITIAL,
   firepowerLevel: 0,
   
-  // 場景切換：自動將當前場景推入歷史堆疊，提供 BackButton 智能返回
-  setScene: (scene) => {
-    const state = get();
-    if (state.scene === scene) return; // 同一場景不重複入棧
-    // 臨時局：不讓內嵌試玩被勝利／結算跳轉切離工坊（不 set、不入 history）
-    if (state.isPlaytest && (scene === 'game' || scene === 'gameOver' || scene === 'victory')) return;
-
-    const isResultScene = (s: GameScene) => s === 'gameOver' || s === 'victory' || s === 'game';
-
-    if (isResultScene(state.scene)) {
-      // 從結算頁前往其他場景（如成就館）時保留返回路徑
-      if (scene !== 'game' && scene !== 'gameOver' && scene !== 'victory') {
-        set({ scene, sceneHistory: [state.scene] });
-        return;
-      }
-      set({ scene, sceneHistory: [] });
-      return;
-    }
-
-    // 將當前場景推入歷史堆疊（限制最大深度避免記憶體洩漏）
-    const nextHistory = [...state.sceneHistory, state.scene].slice(-15);
-    set({ scene, sceneHistory: nextHistory });
-  },
-
-  openEncyclopedia: (link) => {
-    const state = get();
-    const fromPausedGame = state.scene === 'game' && state.isPlaying && state.isPaused;
-
-    if (state.scene === 'encyclopedia') {
-      set({ encyclopediaDeepLink: link });
-      return;
-    }
-    const nextHistory = [...state.sceneHistory, state.scene].slice(-15);
-    set({
-      scene: 'encyclopedia',
-      sceneHistory: nextHistory,
-      encyclopediaDeepLink: link,
-      resumePauseOnGameReturn: fromPausedGame,
-      pauseEncyclopediaFocus: null,
-    });
-  },
-
-  openSettingsFromPause: () => {
-    const state = get();
-    const fromPausedGame = state.scene === 'game' && state.isPlaying && state.isPaused;
-    if (state.scene === 'settings') return;
-    const nextHistory = [...state.sceneHistory, state.scene].slice(-15);
-    set({
-      scene: 'settings',
-      sceneHistory: nextHistory,
-      resumePauseOnGameReturn: fromPausedGame,
-      pauseEncyclopediaFocus: null,
-    });
-  },
-
-  openPauseEncyclopedia: (link) => {
-    set({ pauseEncyclopediaFocus: link });
-  },
-
-  closePauseEncyclopedia: () => {
-    set({ pauseEncyclopediaFocus: null });
-  },
-
-  // 返回上一個場景（pop history）
-  goBackScene: () => {
-    const state = get();
-    const { sceneHistory } = state;
-    if (sceneHistory.length === 0) {
-      set({ scene: 'mainMenu', sceneHistory: [], resumePauseOnGameReturn: false });
-      return;
-    }
-    const target = sceneHistory[sceneHistory.length - 1];
-    const shouldResumePause = target === 'game' && state.resumePauseOnGameReturn;
-    set({
-      scene: target,
-      sceneHistory: sceneHistory.slice(0, -1),
-      ...(shouldResumePause
-        ? { isPaused: true, resumePauseOnGameReturn: false }
-        : { resumePauseOnGameReturn: false }),
-    });
-  },
-
   // 開始遊戲
   startGame: async (pathName, difficulty = 'normal', endless = false, maxWaves = 0, customModifiers, customWaveSetId) => {
     const actualPathName = pathName;
@@ -273,7 +187,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({
       // 局內狀態全部來自單一工廠，與 resetGame 共用
       ...createEmptyMatchState(),
-      ...(sceneAfterStart === undefined ? {} : { scene: sceneAfterStart }),
       isPlaying: true,
       isPaused: false,
       selectedPath: actualPathName,
@@ -290,6 +203,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       // 保存原始啟動參數（再玩一次 / 快速重試時完整復原本局設定）
       lastStartArgs: { pathName, difficulty, endless, maxWaves, customModifiers, customWaveSetId },
     });
+    // 場景切換移到 shellStore（原本在同一份 set 裡；非臨時局才進 game）
+    if (sceneAfterStart !== undefined) useShellStore.setState({ scene: sceneAfterStart });
 
     // Mod 腳本：開局事件（非阻塞；腳本再慢也不影響開局）
     notifyModScripts('onGameStart');
@@ -314,7 +229,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }).catch(() => { /* 載入失敗時忽略，不影響暫停流程 */ });
   },
   resumeGame: () => {
-    set({ isPaused: false, pauseEncyclopediaFocus: null });
+    set({ isPaused: false });
+    useShellStore.setState({ pauseEncyclopediaFocus: null });
     // 當從暫停恢復時，如果有教學模式正在等待啟動，嘗試啟動它
     try {
       import('./tutorialStore').then(m => {
@@ -461,11 +377,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({
     // 與 startGame 共用同一份局內狀態工廠，避免兩份清單各自漂移
     ...createEmptyMatchState(),
-    scene: 'mainMenu',
-    sceneHistory: [],
-    encyclopediaDeepLink: null,
-    pauseEncyclopediaFocus: null,
-    resumePauseOnGameReturn: false,
     isPlaying: false,
     isPaused: false,
     isPlaytest: false,
@@ -473,6 +384,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     quickPlaceMode: false,
     showTacticalView: false,
     autoBattleEnabled: false,
+    });
+    // 場景與 overlay 狀態回到初始（shellStore）
+    useShellStore.setState({
+      scene: 'mainMenu',
+      sceneHistory: [],
+      encyclopediaDeepLink: null,
+      pauseEncyclopediaFocus: null,
+      resumePauseOnGameReturn: false,
     });
   },
 }));

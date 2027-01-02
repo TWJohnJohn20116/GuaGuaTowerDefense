@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { useShellStore } from '@/store/shellStore';
 import { usePrefsStore } from '@/store/prefsStore';
 import { useStatsStore } from '@/store/statsStore';
 import { TOWER_DATA } from '@/data/gameData';
@@ -49,7 +50,7 @@ const formatDuration = (ms: number): string => {
 export const InfoSection = () => {
   const { t } = useTranslation();
   const u = t.dev.ui;
-  const scene = useGameStore((s) => s.scene);
+  const scene = useShellStore((s) => s.scene);
   const isPlaying = useGameStore((s) => s.isPlaying);
   const isPaused = useGameStore((s) => s.isPaused);
   const isGameOver = useGameStore((s) => s.isGameOver);
