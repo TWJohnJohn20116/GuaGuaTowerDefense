@@ -17,6 +17,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { AnimatePresence } from 'framer-motion';
 import { useGameStore } from '@/store/gameStore';
+import { useTranslation } from '@/i18n';
 import { useSkinStore } from '@/store/skinStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useDevStore } from '@/store/devStore';
@@ -86,6 +87,7 @@ const CAMERA_PRESETS: Record<Exclude<CameraPreset, 'free'>, { pos: [number, numb
 };
 
 export function GameScene3D() {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const threeRef = useRef<{ camera: THREE.PerspectiveCamera; controls: OrbitControls } | null>(null);
   const walkersRef = useRef<Walkers3D | null>(null);
@@ -868,7 +870,7 @@ export function GameScene3D() {
   const presetButtons: { id: CameraPreset; label: string; icon: React.ReactNode }[] = [
     {
       id: 'angle',
-      label: '斜視',
+      label: t.content.scene3d.cameraAngle,
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
           <path d="M3 17l9-11 9 11" />
@@ -878,7 +880,7 @@ export function GameScene3D() {
     },
     {
       id: 'top',
-      label: '俯視',
+      label: t.content.scene3d.cameraTop,
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
           <rect x="5" y="5" width="14" height="14" rx="2" />
@@ -888,7 +890,7 @@ export function GameScene3D() {
     },
     {
       id: 'free',
-      label: '自由',
+      label: t.content.scene3d.cameraFree,
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
           <path d="M12 3v18M3 12h18" />
@@ -911,7 +913,7 @@ export function GameScene3D() {
                 ? 'border-[var(--arc-gold)] bg-[var(--arc-gold-veil)] text-[var(--arc-gold)]'
                 : 'border-[var(--cn-line-soft)] bg-[var(--arc-deck)] text-[var(--arc-ink-3)] hover:border-[var(--arc-line-hot)] hover:text-[var(--arc-ink)]'
             }`}
-            title={`相機：${b.label}`}
+            title={t.content.scene3d.cameraTitle.replace('{label}', b.label)}
           >
             {b.icon}
             {b.label}
@@ -920,13 +922,13 @@ export function GameScene3D() {
         <button
           onClick={() => walkersRef.current?.spawn()}
           className="inline-flex h-8 items-center gap-1.5 arc-panel px-2.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--arc-ink-2)] transition-colors hover:border-[var(--arc-line-hot)] hover:text-[var(--arc-ink)]"
-          title="生成一個小人沿路徑自動漫步（最多 12 個）"
+          title={t.content.scene3d.spawnWalkerTitle}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
             <circle cx="12" cy="5" r="2.4" />
             <path d="M12 7.5v5M12 12.5l-2.8 6M12 12.5l2.8 6M12 9l-3.4 2M12 9l3.4 2" />
           </svg>
-          漫步
+          {t.content.scene3d.walker}
         </button>
         <button
           onClick={() => (walkMode ? walkCtlRef.current?.exit() : walkCtlRef.current?.enter())}
@@ -935,14 +937,14 @@ export function GameScene3D() {
               ? 'border-[var(--arc-gold)] bg-[var(--arc-gold-veil)] text-[var(--arc-gold)]'
               : 'border-[var(--cn-line-soft)] bg-[var(--arc-deck)] text-[var(--arc-ink-2)] hover:border-[var(--arc-line-hot)] hover:text-[var(--arc-ink)]'
           }`}
-          title={walkMode ? '退出操控（Esc）' : '操控小人下場行走（WASD / 方向鍵）'}
+          title={walkMode ? t.content.scene3d.walkTitleExit : t.content.scene3d.walkTitleEnter}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
             <circle cx="12" cy="4.6" r="2.2" />
             <path d="M12 7v4.5M12 11.5l-3 6.5M12 11.5l3 6.5M12 8.5l-3.6 1.6M12 8.5l3.6 1.6" />
             <path d="M4 21h16" />
           </svg>
-          {walkMode ? '退出操控' : '操控'}
+          {walkMode ? t.content.scene3d.walkExit : t.content.scene3d.walkEnter}
         </button>
       </div>
 
@@ -950,7 +952,7 @@ export function GameScene3D() {
       {walkMode && (
         <div className="pointer-events-none absolute bottom-14 left-3 z-20 arc-panel px-2.5 py-1.5">
           <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-[var(--arc-ink-3)]">
-            WASD 移動 · 滑鼠拖曳視角 · 滾輪縮放 · Space 跳躍 · Esc 退出
+            {t.content.scene3d.walkHint}
           </span>
         </div>
       )}
