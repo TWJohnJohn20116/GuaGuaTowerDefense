@@ -5,7 +5,6 @@ import { SKILL_DATA, getSkillFireTargets } from '@/data/skillData';
 import { getTowerData, generateProjectileId, isEnemyStealthed, isEnemyPhased, applyDamageToEnemy, getTowerStatBonusFor } from '../gameStoreUtils';
 import { getProtocolWaveMods } from '@/data/tacticalProtocolData';
 import { getSynergyModsForTower, toTowerRef } from '@/data/towerSynergyData';
-import { useTalentStore } from '../talentStore';
 import { useStatsStore } from '../statsStore';
 import { useTutorialStore, INTERACTIVE_TUTORIAL_STEPS } from '../tutorialStore';
 import { buildSpatialHash, forEachInHashRadius, anyInHashRadius, findInHashRadius, type SpatialHash } from '@/utils/spatialHash';
@@ -86,7 +85,9 @@ export const createUpdateTowers =
   (deltaTime: number) => {
     const { towers, enemies, projectiles, autoUpgradeEnabled, money, playerSkillStates } = get();
     const now = Date.now();
-    const talentMods = useTalentStore.getState().getModifiers();
+    // 局內只讀開局快照（MatchModifiers），不每幀向 talentStore 取值：
+    // 開局後再點天賦不影響本局，重播／壓測也能重現同一組倍率。
+    const talentMods = get().matchModifiers;
     const talentDamageMult = talentMods.towerDamageMult;
     const talentAttackSpeedMult = talentMods.towerAttackSpeedMult;
     const talentRangeMult = talentMods.towerRangeMult;
