@@ -204,7 +204,7 @@ export const TowerPanel = () => {
       </div>
 
       {showToolbar && (
-        <div className="border-t border-[var(--bd-line)] p-1">
+        <div className="border-t border-[var(--cn-line-soft)] p-1">
           <div className="grid grid-cols-2 gap-1">
             <button
               type="button"
@@ -238,7 +238,7 @@ export const TowerPanel = () => {
                   if (tutorialActive) checkAction('undo_action', 'tutorial-target-undo');
                 }
               }}
-              className={`${TOOL_BTN} ${canUndo || (tutorialActive && tutorialStep?.action === 'undo_action') ? 'text-[var(--bd-ink-2)]' : ''}`}
+              className={`${TOOL_BTN} ${canUndo || (tutorialActive && tutorialStep?.action === 'undo_action') ? 'text-[var(--cn-ink-2)]' : ''}`}
             >
               <UndoIcon className="h-3.5 w-3.5" />
             </button>
@@ -254,7 +254,7 @@ export const TowerPanel = () => {
                   if (tutorialActive) checkAction('redo_action', 'tutorial-target-redo');
                 }
               }}
-              className={`${TOOL_BTN} ${canRedo || (tutorialActive && tutorialStep?.action === 'redo_action') ? 'text-[var(--bd-ink-2)]' : ''}`}
+              className={`${TOOL_BTN} ${canRedo || (tutorialActive && tutorialStep?.action === 'redo_action') ? 'text-[var(--cn-ink-2)]' : ''}`}
             >
               <RedoIcon className="h-3.5 w-3.5" />
             </button>
