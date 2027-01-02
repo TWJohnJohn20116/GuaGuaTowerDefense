@@ -5,12 +5,10 @@ import { SKILL_DATA, getSkillFireTargets } from '@/data/skillData';
 import { getTowerData, generateProjectileId, isEnemyStealthed, isEnemyPhased, applyDamageToEnemy, getTowerStatBonusFor } from '../gameStoreUtils';
 import { getProtocolWaveMods } from '@/data/tacticalProtocolData';
 import { getSynergyModsForTower, toTowerRef } from '@/data/towerSynergyData';
-import { useStatsStore } from '../statsStore';
-import { useTutorialStore, INTERACTIVE_TUTORIAL_STEPS } from '../tutorialStore';
+import { loopSink } from './loopEvents';
 import { buildSpatialHash, forEachInHashRadius, anyInHashRadius, findInHashRadius, type SpatialHash } from '@/utils/spatialHash';
 import type { GetState, SetState } from './shared';
 import { loopFlags } from './shared';
-import { playTowerFire } from '@/services/audioService';
 import { applyPulseExposed, applyWindFear, getAntiAirMult, getBurnHuntMult, getExecuteMult, getExposedHuntMult, getFearHuntMult, getToxinHuntMult } from '@/data/combatStatus';
 import { collectJammerAurasCached, getTowerJamFireRateMult } from '@/data/jammerAura';
 import { pickTowerTarget } from '@/data/towerTargeting';
@@ -325,15 +323,12 @@ export const createUpdateTowers =
         });
 
         get().addShake(1.5);
-        playTowerFire(tower.type); // 脈衝爆發：每次觸發播放一次（自帶節流）
+        loopSink.towerFired(tower.type); // 脈衝爆發：每次觸發播放一次（自帶節流）
 
         // 上報統計系統（與投射物塔保持一致，否則統計頁與成就會漏算脈衝塔）
         if (totalPulseDamage > 0) {
-          const statsStore = useStatsStore.getState();
-          statsStore.trackTowerDamage(tower.id, totalPulseDamage);
-          for (let k = 0; k < killsInThisPulse; k++) {
-            statsStore.trackTowerKill(tower.id);
-          }
+          loopSink.towerDamaged(tower.id, totalPulseDamage);
+          if (killsInThisPulse > 0) loopSink.towerKilled(tower.id, killsInThisPulse);
         }
 
         return {
@@ -392,9 +387,8 @@ export const createUpdateTowers =
               killedThisFrame = out.health <= 0;
 
               // 上報統計系統（與投射物塔保持一致，否則統計頁與成就會漏算火焰塔）
-              const statsStore = useStatsStore.getState();
-              statsStore.trackTowerDamage(tower.id, out.dealt);
-              if (killedThisFrame) statsStore.trackTowerKill(tower.id);
+              loopSink.towerDamaged(tower.id, out.dealt);
+              if (killedThisFrame) loopSink.towerKilled(tower.id, 1);
             }
           }
         }
@@ -550,7 +544,7 @@ export const createUpdateTowers =
 
       if (hasNewProjectilesThisFrame) {
         loopFlags.hasNewProjectilesThisFrame = true;
-        playTowerFire(tower.type); // 每次開火播放一次（依塔種對應射擊音，自帶節流）
+        loopSink.towerFired(tower.type); // 每次開火播放一次（依塔種對應射擊音，自帶節流）
       }
 
       return {
@@ -564,13 +558,9 @@ export const createUpdateTowers =
     });
 
     if (loopFlags.hasNewProjectilesThisFrame || loopFlags.enemyInRange) {
-      // 教學模式自動降速（同步呼叫，避免 dynamic import 的 microtask 開銷）
-      const tutorialState = useTutorialStore.getState();
-      if (tutorialState.isActive) {
-        const currentStep = INTERACTIVE_TUTORIAL_STEPS[tutorialState.currentStepIndex];
-        if (currentStep?.action === 'wait_wave_end' && get().gameSpeed > 1) {
-          set({ gameSpeed: 1 });
-        }
+      // 教學模式自動降速：模擬層只問「要不要降速」，怎麼判定交給 gameLoopBridge
+      if (get().gameSpeed > 1 && loopSink.tutorialWantsSlow()) {
+        set({ gameSpeed: 1 });
       }
     }
 

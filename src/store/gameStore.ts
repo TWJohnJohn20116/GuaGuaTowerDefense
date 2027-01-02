@@ -32,6 +32,8 @@ import { useStatsStore } from './statsStore';
 import { resolveStatsGameMode } from './statsGameMode';
 import { playVictory, stopCustomBgm } from '@/services/audioService';
 import { useSettingsStore } from './settingsStore';
+// 事件匯流排接線：把 gameLoop 的 LoopEventSink 接到音效／統計／成就／教學（見 gameLoopBridge.ts）
+import './gameLoopBridge';
 
 const applyTalentToDifficultyModifiers = (
   base: DifficultyModifiers,

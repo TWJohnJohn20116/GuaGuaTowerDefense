@@ -3,8 +3,7 @@ import type { Projectile, Enemy, StatusEffect } from '@/types/game';
 import { PATHS } from '@/data/gameData';
 import { applyDamageToEnemy, getEnemyData, isEnemyPhased } from '../gameStoreUtils';
 import { computeWindKnockback } from '../gameStoreWindHelper';
-import { useTutorialStore, INTERACTIVE_TUTORIAL_STEPS } from '../tutorialStore';
-import { useStatsStore } from '../statsStore';
+import { loopSink } from './loopEvents';
 import { buildSpatialHash, forEachInHashRadius, findInHashRadius } from '@/utils/spatialHash';
 import type { SpatialHash } from '@/utils/spatialHash';
 import type { GetState, SetState } from './shared';
@@ -535,31 +534,20 @@ export const createUpdateProjectiles =
           return tower;
         });
 
-    // 教學模式：只要有敵人受到傷害就降速為 1 倍（同步呼叫）
+    // 教學模式：只要有敵人受到傷害就降速為 1 倍（判定交給 gameLoopBridge）
     if (someEnemyTookDamage || loopFlags.hasNewProjectilesThisFrame || loopFlags.enemyInRange) {
       const state = get();
-      if (state.gameSpeed > 1) {
-        const tutorialState = useTutorialStore.getState();
-        const stepObj = INTERACTIVE_TUTORIAL_STEPS[tutorialState.currentStepIndex];
-        if (tutorialState.isActive && stepObj && stepObj.action === 'wait_wave_end') {
-          state.setGameSpeed(1);
-        }
+      if (state.gameSpeed > 1 && loopSink.tutorialWantsSlow()) {
+        state.setGameSpeed(1);
       }
     }
 
-    // 統計追蹤（同步呼叫，一次取得 store 即可）
-    const statsStore = useStatsStore.getState();
+    // 統計追蹤：透過 LoopEventSink 上報，bridge 再呼叫 statsStore
     towerDamageMap.forEach((damage, towerId) => {
-      if (damage > 0) {
-        statsStore.trackTowerDamage(towerId, damage);
-      }
+      if (damage > 0) loopSink.towerDamaged(towerId, damage);
     });
     towerKillsMap.forEach((kills, towerId) => {
-      if (kills > 0) {
-        for (let i = 0; i < kills; i++) {
-          statsStore.trackTowerKill(towerId);
-        }
-      }
+      if (kills > 0) loopSink.towerKilled(towerId, kills);
     });
 
     // 不再每幀同步更新 grid 中的 tower 狀態，以節省效能

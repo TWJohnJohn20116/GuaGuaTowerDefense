@@ -1,8 +1,6 @@
 // 遊戲迴圈：擊殺敵人結算（金錢/分數/成就/統計 + 死亡動畫）
-import { useAchievementStore } from '../achievementStore';
-import { useStatsStore } from '../statsStore';
 import type { GetState, SetState } from './shared';
-import { playEnemyDeath } from '@/services/audioService';
+import { loopSink } from './loopEvents';
 import { collectMoneyAuras, getKillBountyBonus } from '@/data/moneyAura';
 
 export const createRemoveEnemy =
@@ -28,15 +26,10 @@ export const createRemoveEnemy =
 
     // 觸發死亡動畫
     if (addDeathAnimation) addDeathAnimation(enemy);
-    playEnemyDeath(); // 擊殺音（自帶節流）
     if (bounty > 0) get().addMoneyText(enemy.x, enemy.y, bounty, true);
 
-    // 追蹤成就（直接同步調用，避免 dynamic import 的 microtask 開銷）
+    // 對外副作用（擊殺音／成就／統計）統一走 LoopEventSink，實際接線在 gameLoopBridge；
+    // 模擬層不再直接 import 那些 store／service（見 scripts/ci/boundaries.mjs）。
     const isBoss = enemy.type === 'boss' || enemy.type === 'miniboss';
-    const achStore = useAchievementStore.getState();
-    achStore.onEnemyKilled(enemy.type, isBoss, enemy.maxHealth);
-    achStore.onMoneyEarned(gained);
-
-    // 追蹤統計
-    useStatsStore.getState().trackEnemyKilled(enemy.type);
+    loopSink.enemyDied(enemy.type, isBoss, enemy.maxHealth, gained);
   };
