@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { sectionMatches } from '@/data/devSearch';
 import { Deck } from '@/components/hl';
+import { useTranslation } from '@/i18n';
 
 export type Accent = 'cyan' | 'emerald' | 'purple' | 'violet' | 'amber' | 'rose' | 'white';
 
@@ -175,6 +176,7 @@ export const DevNumberInput = ({ label, value, onChange, min, max, step = 1, suf
   step?: number;
   suffix?: string;
 }) => {
+  const { t } = useTranslation();
   const clamp = (v: number) => {
     let next = v;
     if (typeof min === 'number') next = Math.max(min, next);
@@ -194,7 +196,7 @@ export const DevNumberInput = ({ label, value, onChange, min, max, step = 1, suf
         <button
           type="button"
           onClick={() => onChange(clamp(value - step))}
-          aria-label="減"
+          aria-label={t.content.devNumberInput.decrease}
           className="flex h-7 w-7 shrink-0 items-center justify-center text-[13px] font-bold text-[var(--arc-ink-4)] transition-colors hover:bg-[var(--arc-deck-3)] hover:text-[var(--arc-ink)]"
         >
           −
@@ -214,7 +216,7 @@ export const DevNumberInput = ({ label, value, onChange, min, max, step = 1, suf
         <button
           type="button"
           onClick={() => onChange(clamp(value + step))}
-          aria-label="加"
+          aria-label={t.content.devNumberInput.increase}
           className="flex h-7 w-7 shrink-0 items-center justify-center text-[13px] font-bold text-[var(--arc-ink-4)] transition-colors hover:bg-[var(--arc-deck-3)] hover:text-[var(--arc-ink)]"
         >
           +
