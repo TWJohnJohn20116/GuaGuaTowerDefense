@@ -1,8 +1,8 @@
 # AGENTS.md — 瓜瓜塔防（guagua-tower-defense）
 
 > 給 AI coding agent 的工作手冊。**不是**架構文件——需要背景知識時讀 [`架構圖.html`](./架構圖.html)。
-> 版本基準：dev-0001（建置元資料 `0.0.0-dev.0001`，遞增制見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
-> 程式碼 861 檔 / 182,666 行（`src/**/*.ts(x)`）。**先讀完第 1、2、4 節再動手。**
+> 版本基準：dev-0024（建置元資料 `0.0.0-dev.24`，遞增制見 §4.10） · Tauri 2 + React 18 + TypeScript + Vite + Zustand + Three.js
+> 程式碼約 878 檔 / 約 18.3 萬行（`src/**/*.ts(x)`，2027-01-02 統計）。**先讀完第 1、2、4 節再動手。**
 > **全程必須邊做邊說（§10）＋即時更新任務清單（§11）——只跑工具不出聲＝違規；多步任務一律用 `進度 k/N` 標示。**
 > **本機不得編譯／建置／執行測試，唯一驗證途徑是 GitHub Actions（§13.9）。**
 
@@ -72,7 +72,7 @@
 | `src/test/` | 行為測試、`fixtures.ts` | 產品程式碼 |
 | `docs/research/` | AI 產出的研究報告、分析、決策紀錄（`YYYY-MM-DD-slug.md`） | 規範類文件（留在 `docs/` 根） |
 
-單檔上限 **888 行**（既有 6 個超限檔是待償債，不要學：`workshop/graph/nodeLibrary.ts` 1,217、`store/achievementStore.ts` 1,026、`game-scene/three/GameScene3D.tsx` 981、`workshop/graph/GraphCanvas.tsx` 939、`workshop/map/MapOverlayCanvas.tsx` 916、`store/gameStoreActions.ts` 897）。
+單檔上限 **888 行**（非 locale 的既有超限檔只剩 2 個，待償債、不要學：`store/achievementStore.ts` 1,027、`game-scene/three/GameScene3D.tsx` 981；另有 10 個 `i18n/locales/*.ts` 屬資料檔，3,682–5,760 行不列入元件債）。`nodeLibrary.ts` 已於 dev-0024 拆成 361 行。
 新 icon 一律放進 `src/components/ui/icons/` 的對應分區檔（`ui-basic`／`gameplay`／`overlays`／`theme-svg`／`achievements`／`achievements-extra`／`theme-icon`），不要把 `Icons.tsx` 這支 12 行門面撐胖（TD-20）。
 
 ---
@@ -301,7 +301,7 @@ services → types（只能 import type 或由入口注入）
 | 地雷 | 後果 | 正確做法 |
 |---|---|---|
 | 遊戲邏輯寫在 component 的 `useEffect` | 與主迴圈搶時間、每次 re-render 重跑 | 只放 `useGameSceneEffects`（唯一 rAF 邏輯迴圈） |
-| 新增裸 rAF | 繪製層一拋錯整層停住且無上報 | 包 `frameLoopGuard`（`GameCanvas`/`GameScene3D`/`ReplayCanvas` 目前仍是裸的——別再增加） |
+| 新增裸 rAF | 繪製層一拋錯整層停住且無上報 | 包 `frameLoopGuard`（主迴圈與所有預覽／回放迴圈皆已包；`ScriptCodeEditor`／`ModeSection` 的 rAF 是一次性呼叫） |
 | 在 `Tile` 存塔物件 | 幽靈塔（畫面有、點不到） | 只記 `towerId` + `gridTower` |
 | 靜態層訂閱 `towers` | 每秒重繪 60 次，整張畫面畫兩遍 | 訂閱 `towerLayoutKey` |
 | 成就逐筆檢查 | 一次大量死亡時卡幀 | `batchOnEnemyKilled` |
@@ -317,7 +317,7 @@ services → types（只能 import type 或由入口注入）
 
 改動被視為完成，必須**全部**成立：
 
-1. **CI 綠**：`gh run watch <id> --exit-status` 得到 success，且 job 不是 `skipped`（§13.2）。typecheck 0 error、i18n 通過、710 個測試全過都由 CI 判定——**本機不得自己跑**（§13.9）。
+1. **CI 綠**：`gh run watch <id> --exit-status` 得到 success，且 job 不是 `skipped`（§13.2）。typecheck 0 error、i18n 通過、全部測試全過都由 CI 判定——**本機不得自己跑**（§13.9）。
 2. 沒有新增 `as any` / `: any` / `@ts-ignore` / 硬編碼中文 / 死 export（可用 `node scripts/ci/guards.mjs --debt` 唯讀自查，那是純讀檔）。
 3. 動到 UI／戰鬥／渲染 → **必須跑 `node scripts/visual-check.mjs`、用看圖能力檢視 `contact-sheet.png`、並逐條判定 `report.json` 的 warnings**（§13.10）。log 印 PASS 不代表畫面正確；警告沒判定等於沒驗證。效能相關改動要靠 Dev 面板的 p95 數據。
 4. 動到打包相關 → 由 CI 的 `打包體積預算` 步驟判定（主 chunk 上限 1.18 MB），本機不跑 build。
@@ -339,10 +339,10 @@ commit message、PR、回報、issue 一律引用 TD 編號（例：`fix(types):
 | 零引用 export / 死檔 | 0 / 0 | 不確定就先不加；加了就要有引用（判定＝定義檔以外的出現次數） |
 | 新 barrel `index.ts` | 0 個無人 import 的檔案（TD-18 已清空 5 個死 barrel） | 直接 import 目標檔 |
 | `console.log` | 專案用 `console.error` 於錯誤路徑 | 沿用錯誤路徑的 `console.error`，不要加 log |
-| > 888 行的新檔 | 6 個既有超限檔（名單見 §3） | 先拆模組 |
+| > 888 行的新檔 | 2 個既有超限檔（名單見 §3） | 先拆模組 |
 | 新 `eslint-disable` | 0（TD-16 已清空，無 ESLint） | 修正依賴或用 ref 模式 |
 
-**可以先不動**（成本 > 收益）：`gameStoreTypes.ts` 299 行介面、`perfTime` 微優化、10 個語言檔重構、`WaveEditor` 合併。
+**可以先不動**（成本 > 收益）：`gameStoreTypes.ts` 350 行介面、`perfTime` 微優化、10 個語言檔重構、`WaveEditor` 合併。
 
 ---
 

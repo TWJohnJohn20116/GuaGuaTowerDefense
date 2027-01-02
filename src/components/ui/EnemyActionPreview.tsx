@@ -2,6 +2,7 @@ import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { drawEnemyModel } from '@/utils/enemyRenderer';
 import { ENEMY_DATA } from '@/data/gameData';
 import { useTranslation } from '@/i18n';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 /**
  * 敵人行動預覽 - 動畫展示敵人沿路徑移動並展現特殊能力
@@ -504,10 +505,13 @@ const EnemyActionPreview = ({ enemyId, custom, width = 280, height = 100 }: Enem
 
   useEffect(() => {
     let running = true;
+    const guard = createFrameLoopGuard({ label: 'enemy-action-preview' });
     const loop = () => {
       if (!running) return;
-      timeRef.current = performance.now();
-      draw();
+      guard.run(() => {
+        timeRef.current = performance.now();
+        draw();
+      });
       animRef.current = requestAnimationFrame(loop);
     };
     loop();

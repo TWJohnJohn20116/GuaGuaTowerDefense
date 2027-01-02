@@ -3,7 +3,7 @@
  * 檔案優先（public/sounds/*.wav），404 或播放失敗時 fallback 程序化 SFX
  */
 import type { GameStore } from '@/store/gameStoreTypes';
-import { canPlaySfx, type SfxType } from '@/store/settingsStore';
+import type { SfxType } from '@/store/settingsStore';
 import type { TowerType } from '@/types/game';
 import {
   DEFAULT_THROTTLE_MS,
@@ -101,6 +101,13 @@ export function setAudioPrefsProvider(provider: () => AudioPrefs): void {
   readAudioPrefs = provider;
 }
 
+/** 音效類型開關（由入口注入 canPlaySfx；未注入時視為全部允許） */
+let sfxAllowed: (type: SfxType) => boolean = () => true;
+
+export function setSfxGateProvider(provider: (type: SfxType) => boolean): void {
+  sfxAllowed = provider;
+}
+
 /**
  * 播放自訂音效（data URL 或 blob URL）。
  *
@@ -168,7 +175,7 @@ export function playSfx(
   if (!soundEnabled || soundVolume <= 0) return;
 
   const { category } = opts;
-  if (category !== 'misc' && !canPlaySfx(category)) return;
+  if (category !== 'misc' && !sfxAllowed(category)) return;
 
   const t = now();
   const minGap = THROTTLE_MS[id] ?? DEFAULT_THROTTLE_MS;

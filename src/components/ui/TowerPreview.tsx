@@ -7,6 +7,7 @@ import {
   createPreviewTransform,
 } from './previewFrame';
 import { TOWER_DATA } from '@/data/gameData';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 // 塔 Canvas 預覽元件 - 只需傳 towerId 即可自動取得顏色等參數
 const TowerPreview = ({ 
@@ -105,29 +106,32 @@ const TowerPreview = ({
     }
     let running = true;
     let frame = 0;
+    const guard = createFrameLoopGuard({ label: 'tower-preview' });
     const loop = () => {
       if (!running) return;
-      frame += 1;
-      const prevRotation = rotationRef.current;
+      guard.run(() => {
+        frame += 1;
+        const prevRotation = rotationRef.current;
 
-      if (effectiveMode === 'attack') {
-        rotationRef.current += 0.045;
-        recoilRef.current = Math.max(0, recoilRef.current - 0.12);
-        if (frame % 28 === 0) recoilRef.current = 1;
-      } else {
-        rotationRef.current += 0.015;
-        recoilRef.current = 0;
-      }
-      
-      if (autoCycleLevel) {
-        const currentLap = Math.floor(rotationRef.current / (Math.PI * 2));
-        const prevLap = Math.floor(prevRotation / (Math.PI * 2));
-        if (currentLap > prevLap) {
-          levelRef.current = levelRef.current >= 5 ? 1 : levelRef.current + 1;
+        if (effectiveMode === 'attack') {
+          rotationRef.current += 0.045;
+          recoilRef.current = Math.max(0, recoilRef.current - 0.12);
+          if (frame % 28 === 0) recoilRef.current = 1;
+        } else {
+          rotationRef.current += 0.015;
+          recoilRef.current = 0;
         }
-      }
 
-      draw();
+        if (autoCycleLevel) {
+          const currentLap = Math.floor(rotationRef.current / (Math.PI * 2));
+          const prevLap = Math.floor(prevRotation / (Math.PI * 2));
+          if (currentLap > prevLap) {
+            levelRef.current = levelRef.current >= 5 ? 1 : levelRef.current + 1;
+          }
+        }
+
+        draw();
+      });
       animRef.current = requestAnimationFrame(loop);
     };
     loop();

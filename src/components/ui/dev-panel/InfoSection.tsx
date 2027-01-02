@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { ChartIcon, CoinIcon, HeartIcon, WaveIcon, TowerIcon, AlienIcon, TimerIcon, LightningIcon } from '@/components/ui/Icons';
 import { DevSection, DevInfoRow } from './common';
 import { Deck } from '@/components/hl';
+import { createFrameLoopGuard } from '@/utils/frameLoopGuard';
 
 // 即時 FPS 計算 hook（在 InfoSection mount 期間每秒更新）
 const useLiveFPS = () => {
@@ -15,15 +16,18 @@ const useLiveFPS = () => {
 
   useEffect(() => {
     let rafId = 0;
+    const guard = createFrameLoopGuard({ label: 'dev-live-fps' });
     const loop = () => {
-      framesRef.current++;
-      const now = performance.now();
-      const elapsed = now - lastTimeRef.current;
-      if (elapsed >= 1000) {
-        setFps(Math.round((framesRef.current * 1000) / elapsed));
-        framesRef.current = 0;
-        lastTimeRef.current = now;
-      }
+      guard.run(() => {
+        framesRef.current++;
+        const now = performance.now();
+        const elapsed = now - lastTimeRef.current;
+        if (elapsed >= 1000) {
+          setFps(Math.round((framesRef.current * 1000) / elapsed));
+          framesRef.current = 0;
+          lastTimeRef.current = now;
+        }
+      });
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);

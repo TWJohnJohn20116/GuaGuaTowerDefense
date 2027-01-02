@@ -18,6 +18,7 @@ import type {
 import { MOD_SCRIPT_HOOKS, MOD_SCRIPT_LIMITS, SHADOWED_GLOBAL_NAMES } from './limits';
 import { createScriptRng } from './rng';
 import { SCRIPT_TOWER_MOD_MAX, SCRIPT_TOWER_MOD_MIN } from '@/data/scriptTowerMods';
+import { clamp } from '@/utils/clamp';
 import { canRunCommand, requiredPermission } from './permissions';
 
 type ScriptHandler = (ctx: ModScriptEventDetail, api: SandboxApi) => void;
@@ -82,10 +83,6 @@ const STATUS_EFFECTS: readonly ModScriptStatusEffect[] = [
 
 function finite(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function isStatusEffect(value: string): value is ModScriptStatusEffect {

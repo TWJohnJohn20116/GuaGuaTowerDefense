@@ -25,7 +25,7 @@ import {
   EMP_PULSE_DAMAGE,
 } from '@/data/playerSkillData';
 import { GAME_CONSTANTS, PATHS } from '@/data/gameData';
-import { getEnemyData, isEnemyPhased } from './gameStoreUtils';
+import { getEnemyData, isEnemyPhased, generateId } from './gameStoreUtils';
 import { hasEnemyAbility } from '@/data/gameData/enemyAbilities';
 import { useShopStore } from './shopStore';
 import { playSkill } from '@/services/audioService';
@@ -41,8 +41,6 @@ type GetState = () => GameStore;
 type SetState = (
   partial: Partial<GameStore> | ((state: GameStore) => Partial<GameStore>),
 ) => void;
-
-const generateId = () => Math.random().toString(36).substring(2, 9);
 
 // 預設技能狀態（全部技能初始 = 0）
 export const createInitialPlayerSkillStates = (): Record<PlayerSkillId, PlayerSkillState> =>
