@@ -5639,6 +5639,10 @@ export const zhTW = {
     searchInput: {
       placeholder: '搜尋...',
     },
+    devNumberInput: {
+      decrease: '減',
+      increase: '加',
+    },
     autoBattle: {
       title: 'AI 自動戰鬥',
       subtitle: '每個決定都附分數表：看得到它為什麼這樣做、為什麼沒做別的',
