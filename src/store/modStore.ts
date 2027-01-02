@@ -1,7 +1,8 @@
 // Mod 管理 Store
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type { Mod, ModValidationResult, CustomTowerData, CustomEnemyData, CustomMapData, CustomWaveData } from '@/types/game';
 import { sampleMod, eliteEnemyMod, hellMapMod, sampleWaveMod } from '@/data/sampleMods';
 import { validateModContent, formatValidationMessage } from '@/components/mod-editor/modValidation';
@@ -192,6 +193,7 @@ export const useModStore = create<ModStore>()(
     }),
     {
       name: 'guagua-mods',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       version: 4, // 更新版本號以觸發重新載入 (新增 sampleWaveMod)
       migrate: (persistedState: unknown) => {
         // 當版本更新時，合併新模組
