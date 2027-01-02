@@ -53,10 +53,23 @@
 
 - `perfMonitor` 各 stage avg／max（`updateEnemies`／`updateTowers`／`updateProjectiles`／`updateVisualEffects`／`updateSkills`／`updatePlayerSkills`／`runAutoBattleLogic`／`removeAndReward`）——需在 CI 或使用者本機 Dev 面板（`PerfSection`）開啟後量。
 - `StressTestHud` 的幀時間 p50／p95／max、FPS、jank（1600×900、固定 60 秒、4,500 敵人 × 100 塔與 7,587 敵人畫面）。
-- `renderPerfCache` 的 canvas 呼叫次數、`updateTowersPerf` 的冷卻快路徑相對比值——由 CI 測試分片跑過（全綠），但尚未把具體數字抄進本表。
+- `renderPerfCache` 的 canvas 呼叫次數——由 CI 測試分片跑過（全綠），尚未把具體數字抄進本表。`updateTowersPerf` 的冷卻快路徑比值已於 §6 補上（15.5×）。
 
 ## 5. 使用規則（對應藍圖 §6）
 
 - 同一 runner（ubuntu-24.04）、同一 Node（24），3 次取中位數；本表目前是單次量測。
 - 任何階段若主 chunk 超過 1,180,000 bytes 或既有測試紅即回滾。
 - 目前**沒有**任何「效能提升 X%」的結論：P1–P4 是行為中性重構；真正的 p95／stage avg 改善要等 `stepMatch` 與投影節流完成後，用同一套指標對比。
+
+## 6. jsdom 參考數字（CI log，非回歸門檻）
+
+來源：run `53267732135`（main @ `ea8f134`，push CI，Node 24／ubuntu-24.04）。這些是 Vitest jsdom 內的 `performance.now()` 量測，**只供同 runner 跨 commit 相對比較**，不是真實瀏覽器 FPS。
+
+| 測試 | 場景 | 數字 |
+|---|---|---|
+| `updateTowersPerf.test.ts` | 4,500 敵人 × 100 塔：冷卻中 vs 可開火 | 冷卻中 **2.87 ms/幀**、可開火 **44.52 ms/幀**（**15.5×** 差距；測試斷言冷卻中 < 可開火 × 0.5） |
+| `stepMatchFramePerf.test.ts`（本輪新增） | 500 敵人 × 30 塔 × 20 幀 `stepMatchFrame` | **4.21 ms/幀**（測試本身 97ms；只斷言不拋錯、數值有限） |
+
+- 解讀：冷卻快路徑的相對優勢（15.5×）維持；`stepMatchFrame` 在 jsdom 的 500×30 場景約 4.21ms/幀，可作為日後接線調整的對照起點。
+- 仍**沒有** stage avg／p95 幀時間／canvas 呼叫次數的實測；亦未宣稱效能提升。
+
