@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type {
   Achievement,
   PlayerAchievement,
@@ -1007,6 +1008,7 @@ export const useAchievementStore = create<AchievementStore>()(
     }),
     {
       name: 'melon-td-achievements',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       partialize: (state) => ({
         playerAchievements: state.playerAchievements,
         statistics: state.statistics,
