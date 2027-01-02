@@ -14,6 +14,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useDevStore } from '@/store/devStore';
+import { useTranslation } from '@/i18n';
 import { useGameStore } from '@/store/gameStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { getSnapshot, isPerfEnabled, setPerfEnabled, type PerfSnapshot } from '@/utils/perfMonitor';
@@ -119,6 +120,7 @@ const Row = ({ label, value, tone = '' }: { label: string; value: string; tone?:
 );
 
 export const StressTestHud = () => {
+  const { t } = useTranslation();
   const active = useDevStore((s) => s.stressTestActive);
   const lastRun = useDevStore((s) => s.stressTestLastRun);
 
@@ -166,7 +168,7 @@ export const StressTestHud = () => {
     <div
       className="pointer-events-none fixed left-4 top-4 z-[9997] w-[286px] rounded-sm border border-[rgba(255,61,113,0.45)] bg-[var(--cn-card-2)] p-3 font-mono text-[11px] text-[var(--arc-ink)]"
       role="status"
-      aria-label="壓力測試監控"
+      aria-label={t.content.stressTestHud.ariaLabel}
     >
       <div className="mb-2 flex items-center justify-between border-b border-[rgba(255,61,113,0.35)] pb-1.5">
         <span className="text-[9.5px] font-black uppercase tracking-[0.28em] text-[var(--arc-alert)]">
@@ -204,7 +206,7 @@ export const StressTestHud = () => {
         {stages.slice(0, 6).map(([name, s]) => (
           <Row key={name} label={name} value={`${ms(s.avg)} ms · max ${ms(s.max)}`} />
         ))}
-        {stages.length === 0 && <Row label="stages" value="收集…" />}
+        {stages.length === 0 && <Row label="stages" value={t.content.stressTestHud.collecting} />}
       </div>
 
       <div className="mt-2 border-t border-[var(--cn-line-soft)] pt-1.5 text-[9px] uppercase tracking-[0.1em] text-[var(--arc-ink-4)]">
@@ -221,8 +223,8 @@ export const StressTestHud = () => {
             <span>last spawn</span>
             <span>
               {lastRun.enemies.toLocaleString()}e / {lastRun.towers}t
-              {lastRun.reason === 'not-in-game' ? ' · 需進遊戲' : ''}
-              {lastRun.reason === 'no-path' ? ' · 無路徑' : ''}
+              {lastRun.reason === 'not-in-game' ? t.content.stressTestHud.needsGame : ''}
+              {lastRun.reason === 'no-path' ? t.content.stressTestHud.noPath : ''}
             </span>
           </div>
         )}
