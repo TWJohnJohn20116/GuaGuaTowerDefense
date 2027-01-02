@@ -2,7 +2,7 @@
  * PlayerSkillBar - 玩家主動技能按鈕條
  *
  * 底部指揮帶的一部分：一排 36px 棋盤格按鈕，冷卻用「剩餘秒數 + 底部進度條」表示，
- * 就緒只有 accent 邊框，不發光。與塔格、狀態帶共用 `--bd-*` 色票。
+ * 就緒只有 accent 邊框，不發光。與塔格、狀態帶共用 `--cn-*` 色票。
  */
 
 import { useEffect, useState, useMemo } from 'react';
@@ -57,7 +57,7 @@ export function PlayerSkillBar() {
       {visibleSkills.map((skill) => (
         <SkillButton key={skill.id} skill={skill} />
       ))}
-      <span className="ml-1 hidden font-mono text-[9px] tabular-nums text-[var(--bd-ink-4)] xl:inline">
+      <span className="ml-1 hidden font-mono text-[9px] tabular-nums text-[var(--cn-ink-4)] xl:inline">
         {hotkeyHint}
       </span>
     </div>
@@ -116,7 +116,7 @@ function SkillButton({ skill }: SkillButtonProps) {
             : 'cursor-not-allowed border-[var(--cn-line-soft)] bg-[var(--cn-card-2)] text-[var(--cn-ink-4)]',
         ].join(' ')}
       >
-        <IconComp className={`h-4 w-4 ${ready ? 'text-[var(--bd-ink)]' : 'text-[var(--bd-ink-4)]'}`} />
+        <IconComp className={`h-4 w-4 ${ready ? 'text-[var(--cn-ink)]' : 'text-[var(--cn-ink-4)]'}`} />
 
         {!ready && (
           <span className={`${BD_NUM} text-[10px]`}>{Math.ceil(cooldownRemaining / 1000)}</span>
@@ -125,13 +125,13 @@ function SkillButton({ skill }: SkillButtonProps) {
         {/* 冷卻進度：底部一條，寬度＝已回復比例 */}
         {!ready && (
           <span
-            className="pointer-events-none absolute inset-x-0 bottom-0 bg-[var(--bd-ink-4)]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 bg-[var(--cn-ink-4)]"
             style={{ height: 2, width: `${(1 - cooldownRatio) * 100}%` }}
           />
         )}
 
         {isActive && (
-          <span className="pointer-events-none absolute inset-0 rounded-[2px] border border-[var(--bd-accent)]" />
+          <span className="pointer-events-none absolute inset-0 rounded-[2px] border border-[var(--cn-accent-text)]" />
         )}
       </button>
 
@@ -151,10 +151,10 @@ function SkillButton({ skill }: SkillButtonProps) {
             className={`${BD_SHEET} pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-52 -translate-x-1/2 p-2.5`}
           >
             <div className={`${BD_NUM} text-[12.5px]`}>{getPlayerSkillName(skill, t)}</div>
-            <div className="mt-1 whitespace-normal text-[10.5px] leading-snug text-[var(--bd-ink-2)]">
+            <div className="mt-1 whitespace-normal text-[10.5px] leading-snug text-[var(--cn-ink-2)]">
               {getPlayerSkillDesc(skill, t)}
             </div>
-            <div className="mt-1.5 flex items-center justify-between border-t border-[var(--bd-line)] pt-1.5 font-mono text-[9.5px] tabular-nums text-[var(--bd-ink-3)]">
+            <div className="mt-1.5 flex items-center justify-between border-t border-[var(--cn-line-soft)] pt-1.5 font-mono text-[9.5px] tabular-nums text-[var(--cn-ink-3)]">
               <span>CD {skill.cooldown / 1000}s</span>
               {skill.duration ? <span>{t.game.skillActive} {skill.duration / 1000}s</span> : null}
             </div>
