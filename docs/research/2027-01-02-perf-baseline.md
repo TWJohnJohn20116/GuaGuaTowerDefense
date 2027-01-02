@@ -68,8 +68,10 @@
 | 測試 | 場景 | 數字 |
 |---|---|---|
 | `updateTowersPerf.test.ts` | 4,500 敵人 × 100 塔：冷卻中 vs 可開火 | 冷卻中 **2.87 ms/幀**、可開火 **44.52 ms/幀**（**15.5×** 差距；測試斷言冷卻中 < 可開火 × 0.5） |
-| `stepMatchFramePerf.test.ts`（本輪新增） | 500 敵人 × 30 塔 × 20 幀 `stepMatchFrame` | **4.21 ms/幀**（測試本身 97ms；只斷言不拋錯、數值有限） |
+| `stepMatchFramePerf.test.ts`（round 25） | 500 敵人 × 30 塔 × 20 幀 `stepMatchFrame` | **4.21 ms/幀**（測試本身 97ms；只斷言不拋錯、數值有限） |
+| `stepMatchFramePerf.test.ts`（round 33，run `53271347293`，main @ `e569de2`） | 500 敵人 × 30 塔 × 20 幀 `stepMatchFrame`（逐幀計時） | avg **4.36** · p95 **9.45** · max **14.84** ms/幀 |
+| 同上 | 2,000 敵人 × 50 塔 × 15 幀 `stepMatchFrame`（逐幀計時） | avg **11.60** · p95 **21.11** · max **21.11** ms/幀 |
 
 - 解讀：冷卻快路徑的相對優勢（15.5×）維持；`stepMatchFrame` 在 jsdom 的 500×30 場景約 4.21ms/幀，可作為日後接線調整的對照起點。
-- 仍**沒有** stage avg／p95 幀時間／canvas 呼叫次數的實測；亦未宣稱效能提升。
+- 仍**沒有**真實瀏覽器（Dev 面板 perfMonitor／StressTestHud）的 stage avg／p95 幀時間與 canvas 呼叫次數的實測；上表是 jsdom 的逐幀計時參考值。亦未宣稱效能提升。
 
