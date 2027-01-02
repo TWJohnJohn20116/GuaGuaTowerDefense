@@ -251,6 +251,14 @@ export type EngineEvent =
 
 下一步：P1、P2 已落地並經 CI 驗證（見 §9）。P3（拆 store＋單一存檔信封）、P4（headless 引擎）、P5（UI／i18n／砍除）尚未開始。
 
+### 9.1 P3 前置阻塞（2027-01-02，round 1）
+
+- 工作樹有另一輪未提交的 WIP（23 個 modified：`main.tsx`、`audioService.ts`、`musicService.ts`、`settingsExportService.ts`、`achievementStore.ts`、`gameStoreEffects.ts`、`gameStorePlayerSkills.ts`、多個 settings／preview component 等）。
+- 抽 prefsStore 要改的使用點大量落在這些 WIP 檔；抽 shellStore 時 `HEAD` 的 `musicService.ts` 與（WIP 的）`main.tsx` 直接讀 `useGameStore.getState().scene`／`musicEnabled`，同樣在 WIP 裡。
+- 因此 P3 的 store 拆分在 WIP 被提交或收起之前不動，避免把別人的改動混進 commit 或讓 CI 紅。
+- 本輪另外：移除 6 個空目錄（`src/components/game/overlays`、`scenes/achievement-gallery`、`scenes/mod-editor-scene`、`scenes/mod-manager`、`data/achievementData`、`data/skinData`；空目錄不在版控內）。`guards --debt` 全部持平、`boundaries.mjs` 0 條持平。
+- P4 評估：`updateProjectiles.ts` 的 `stepProjectile` 內部仍直接呼叫 `get()`（addDamageText／addImpactParticles／addShake／addStatusText／selectedPath），抽成純函式需先把這些改成 ctx 回呼；`updateEnemies.ts` 同理。這是下一輪 P4 的起點。
+
 ---
 
 ## 9. 執行紀錄（2027-01-02）
