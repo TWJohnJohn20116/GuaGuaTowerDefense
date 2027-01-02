@@ -2,7 +2,8 @@
  * Mod 腳本執行期狀態（總開關設為 persist；日誌與狀態只存在記憶體）
  */
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type {
   ModScriptLogEntry,
   ModScriptRuntimeStatus,
@@ -82,6 +83,7 @@ export const useModScriptStore = create<ModScriptStoreState>()(
     }),
     {
       name: MOD_SCRIPT_STORE_NAME,
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       // 只讓總開關落地；日誌與狀態每次啟動重來
       partialize: (state) => ({ ...state, logs: [], statuses: [] }),
     },
