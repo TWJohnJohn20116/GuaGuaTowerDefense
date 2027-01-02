@@ -18,6 +18,7 @@ import {
 } from '@/data/tacticalProtocolData';
 import { strategyOfPreset } from '@/data/autobattle/presets';
 import { useTutorialStore } from './tutorialStore';
+import { useShellStore } from './shellStore';
 import { notifyModScripts } from '@/mod-script/dispatch';
 
 // 延遲導入成就 Store 以避免循環依賴
@@ -122,9 +123,9 @@ export const createWaveActions = (get: GetState, set: SetState) => ({
 
     if (newHealth <= 0) {
       // 切換到獨立的「遊戲結束」介面場景（非彈窗）
-      set(inPlaytest
-        ? { health: 0, isGameOver: true, isPlaying: false, isPaused: false }
-        : { health: 0, isGameOver: true, isPlaying: false, isPaused: false, scene: 'gameOver' });
+      set({ health: 0, isGameOver: true, isPlaying: false, isPaused: false });
+      // 非試玩才切到「遊戲結束」場景（shellStore）
+      if (!inPlaytest) useShellStore.setState({ scene: 'gameOver' });
       // 腳本事件不受試玩隔離：試玩的目的就是驗規則，
       // 失敗規則若在試玩時不觸發，作者永遠測不到（場景切換仍然隔離）
       notifyModScripts('onGameOver');
