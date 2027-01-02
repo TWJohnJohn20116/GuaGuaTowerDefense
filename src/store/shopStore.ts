@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { saveEnvelopeStorage } from './saveEnvelope';
 import type { TowerType } from '@/types/game';
 import type { PlayerSkillId } from '@/data/playerSkillData';
 
@@ -159,6 +160,7 @@ export const useShopStore = create<ShopStoreState>()(
     }),
     {
       name: 'tower-shop-storage',
+      storage: createJSONStorage(() => saveEnvelopeStorage),
       version: 2,
       migrate: (persistedState, version) => {
         const next = persistedState as Partial<ShopStoreState> | undefined;
