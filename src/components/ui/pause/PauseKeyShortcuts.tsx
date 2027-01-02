@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { keyCodeToDisplayName } from '@/components/scenes/settings/SettingsTabs';
 import type { KeyAction } from '@/types/game';
 import { SectionGroup, SettingRow } from '@/components/ui';
@@ -14,7 +15,7 @@ import { useTranslation } from '@/i18n';
 
 export function PauseKeyShortcuts() {
  const { t } = useTranslation();
- const keyBindings = useGameStore((s) => s.keyBindings);
+ const keyBindings = usePrefsStore((s) => s.keyBindings);
  const openSettingsFromPause = useGameStore((s) => s.openSettingsFromPause);
 
  const shortcutRows: {

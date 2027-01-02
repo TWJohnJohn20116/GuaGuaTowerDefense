@@ -4,7 +4,7 @@
  */
 
 import { useTranslation } from '@/i18n';
-import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { SectionGroup, SettingRow } from '@/components/ui';
@@ -22,14 +22,14 @@ interface AudioSectionProps {
 
 export function AudioSection({ filter = '' }: AudioSectionProps) {
   const { t } = useTranslation();
-  const soundEnabled = useGameStore((s) => s.soundEnabled);
-  const musicEnabled = useGameStore((s) => s.musicEnabled);
-  const soundVolume = useGameStore((s) => s.soundVolume);
-  const musicVolume = useGameStore((s) => s.musicVolume);
-  const toggleSound = useGameStore((s) => s.toggleSound);
-  const toggleMusic = useGameStore((s) => s.toggleMusic);
-  const setSoundVolume = useGameStore((s) => s.setSoundVolume);
-  const setMusicVolume = useGameStore((s) => s.setMusicVolume);
+  const soundEnabled = usePrefsStore((s) => s.soundEnabled);
+  const musicEnabled = usePrefsStore((s) => s.musicEnabled);
+  const soundVolume = usePrefsStore((s) => s.soundVolume);
+  const musicVolume = usePrefsStore((s) => s.musicVolume);
+  const toggleSound = usePrefsStore((s) => s.toggleSound);
+  const toggleMusic = usePrefsStore((s) => s.toggleMusic);
+  const setSoundVolume = usePrefsStore((s) => s.setSoundVolume);
+  const setMusicVolume = usePrefsStore((s) => s.setMusicVolume);
 
   const audio = useSettingsStore((s) => s.audio);
   const toggleAudio = useSettingsStore((s) => s.toggleAudio);

@@ -332,8 +332,8 @@ export const useTutorialStore = create<TutorialStore>((set, get) => ({
       // 特殊邏輯：如果進入等待敵人死亡階段，自動切換 10 倍速
       const nextStepObj = INTERACTIVE_TUTORIAL_STEPS[nextIndex];
       if (nextStepObj && nextStepObj.action === 'wait_wave_end') {
-        import('./gameStore').then(m => {
-          m.useGameStore.getState().setGameSpeed(10);
+        import('./prefsStore').then(m => {
+          m.usePrefsStore.getState().setGameSpeed(10);
         });
       }
       
@@ -341,8 +341,8 @@ export const useTutorialStore = create<TutorialStore>((set, get) => ({
       // (注意：因為 wait_wave_end 是自動被外部 nextStep 觸發離開的，所以這裡也要處理)
       const currentStepObj = INTERACTIVE_TUTORIAL_STEPS[state.currentStepIndex];
       if (currentStepObj && currentStepObj.action === 'wait_wave_end') {
-        import('./gameStore').then(m => {
-          m.useGameStore.getState().setGameSpeed(1);
+        import('./prefsStore').then(m => {
+          m.usePrefsStore.getState().setGameSpeed(1);
         });
       }
 
@@ -373,8 +373,8 @@ export const useTutorialStore = create<TutorialStore>((set, get) => ({
   skipTutorial: () => {
     markTutorialSkipped();
     set({ isActive: false, currentStepIndex: 0 });
-    import('./gameStore').then(m => {
-      m.useGameStore.getState().setGameSpeed(1);
+    import('./prefsStore').then(m => {
+      m.usePrefsStore.getState().setGameSpeed(1);
     });
   },
 
@@ -393,8 +393,8 @@ export const useTutorialStore = create<TutorialStore>((set, get) => ({
       const nextIndex = state.currentStepIndex + 1;
       const nextStepObj = INTERACTIVE_TUTORIAL_STEPS[nextIndex];
       if (nextStepObj && nextStepObj.action === 'wait_wave_end') {
-        import('./gameStore').then(m => {
-          m.useGameStore.getState().setGameSpeed(10);
+        import('./prefsStore').then(m => {
+          m.usePrefsStore.getState().setGameSpeed(10);
         });
       }
 

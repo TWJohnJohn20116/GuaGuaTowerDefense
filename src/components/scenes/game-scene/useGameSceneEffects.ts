@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useStatsStore } from '@/store/statsStore';
 import { useAchievementStore } from '@/store/achievementStore';
@@ -49,7 +50,7 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   const currentWave = useGameStore((s) => s.currentWave);
   const isPaused = useGameStore((s) => s.isPaused);
   const isGameOver = useGameStore((s) => s.isGameOver);
-  const gameSpeed = useGameStore((s) => s.gameSpeed);
+  const gameSpeed = usePrefsStore((s) => s.gameSpeed);
   const spawnEnemy = useGameStore((s) => s.spawnEnemy);
   const stepMatchFrame = useGameStore((s) => s.stepMatchFrame);
   const takeDamage = useGameStore((s) => s.takeDamage);
@@ -57,10 +58,10 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   const startWave = useGameStore((s) => s.startWave);
   const pauseGame = useGameStore((s) => s.pauseGame);
   const resumeGame = useGameStore((s) => s.resumeGame);
-  const setGameSpeed = useGameStore((s) => s.setGameSpeed);
+  const setGameSpeed = usePrefsStore((s) => s.setGameSpeed);
   const setScene = useGameStore((s) => s.setScene);
   const resetGame = useGameStore((s) => s.resetGame);
-  const keyBindings = useGameStore((s) => s.keyBindings);
+  const keyBindings = usePrefsStore((s) => s.keyBindings);
   const runAutoBattleLogic = useGameStore((s) => s.runAutoBattleLogic);
   const selectedTower = useGameStore((s) => s.selectedTower);
   const selectedTowerType = useGameStore((s) => s.selectedTowerType);

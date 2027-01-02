@@ -1,6 +1,6 @@
 import type { 
   GameScene, Enemy, Tower, Projectile, 
-  MapPoint, TowerType, TargetPriority, KeyAction, KeyBindings,
+  MapPoint, TowerType, TargetPriority,
   TowerData, UpgradePath, GameDifficulty, DifficultyModifiers,
   DamageText, ImpactParticle, DeathAnimation, PathConfig
 } from '@/types/game';
@@ -84,7 +84,6 @@ export interface GameStore {
   setPlaytestMode: (enabled: boolean) => void;
   // 丟棄本局內容退出臨時局：不動 scene 與 sceneHistory
   exitPlaytest: () => void;
-  gameSpeed: number;
   
   // 難度
   gameDifficulty: GameDifficulty;
@@ -198,15 +197,6 @@ export interface GameStore {
     skipped: number;
   };
   
-  // 设置
-  soundEnabled: boolean;
-  musicEnabled: boolean;
-  soundVolume: number;
-  musicVolume: number;
-  
-  // 快捷鍵
-  keyBindings: KeyBindings;
-
   // 操作方法
   startGame: (pathName: string, difficulty?: GameDifficulty, endless?: boolean, maxWaves?: number, customModifiers?: DifficultyModifiers, customWaveSetId?: string) => Promise<void> | void;
   maxWaves: number; // 0 = 無限
@@ -214,7 +204,6 @@ export interface GameStore {
   setVictory: () => void;
   pauseGame: () => void;
   resumeGame: () => void;
-  setGameSpeed: (speed: number) => void;
   
   selectTowerType: (type: TowerType | null) => void;
   selectTower: (tower: Tower | null) => void;
@@ -308,16 +297,6 @@ export interface GameStore {
   addDeathAnimation: (enemy: Enemy) => void;
   addShake: (intensity: number) => void;
   updateVisualEffects: (deltaTime: number) => void;
-  
-  // 设置
-  toggleSound: () => void;
-  toggleMusic: () => void;
-  setSoundVolume: (volume: number) => void;
-  setMusicVolume: (volume: number) => void;
-  
-  // 快捷鍵
-  setKeyBinding: (action: KeyAction, key: string) => void;
-  resetKeyBindings: () => void;
   
   // 自動戰鬥（效用評分引擎）
   toggleAutoBattle: () => void;

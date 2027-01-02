@@ -5,6 +5,7 @@ import type { GetState, SetState } from './shared';
 import { loopFlags } from './shared';
 import { loopSink } from './loopEvents';
 import { stepProjectileFrame } from '@/engine/projectileFrame';
+import { usePrefsStore } from '@/store/prefsStore';
 
 export const createUpdateProjectiles =
   (get: GetState, set: SetState) =>
@@ -20,7 +21,7 @@ export const createUpdateProjectiles =
       deltaTime,
       hasNewProjectilesThisFrame: loopFlags.hasNewProjectilesThisFrame,
       enemyInRange: loopFlags.enemyInRange,
-      gameSpeed: state.gameSpeed,
+      gameSpeed: usePrefsStore.getState().gameSpeed,
       addDamageText: state.addDamageText,
       addStatusText: state.addStatusText,
       addImpactParticles: state.addImpactParticles,
@@ -30,7 +31,7 @@ export const createUpdateProjectiles =
       tutorialWantsSlow: loopSink.tutorialWantsSlow,
     });
 
-    if (result.tutorialSlow) state.setGameSpeed(1);
+    if (result.tutorialSlow) usePrefsStore.getState().setGameSpeed(1);
     set({
       projectiles: result.projectiles,
       enemies: result.enemies,

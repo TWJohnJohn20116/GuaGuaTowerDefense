@@ -7,12 +7,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { createNeutralMatchModifiers } from '@/store/matchModifiers';
 import { makeTower } from '@/test/fixtures';
 
 describe('updateTowers 自動升級', () => {
   it('autoUpgradeEnabled：同幀升級後等級保留，金錢扣除升級費', () => {
     const tower = makeTower({ id: 't1', type: 'basic', pos: { x: 5.5, y: 5.5 }, level: 2, upgradePath: 'A', lastFireTime: 0 });
+    usePrefsStore.setState({ gameSpeed: 1 });
     useGameStore.setState({
       towers: [tower],
       enemies: [],
@@ -22,7 +24,6 @@ describe('updateTowers 自動升級', () => {
       matchModifiers: createNeutralMatchModifiers(),
       activeProtocol: null,
       scriptTowerMods: {},
-      gameSpeed: 1,
       selectedTower: null,
     });
 

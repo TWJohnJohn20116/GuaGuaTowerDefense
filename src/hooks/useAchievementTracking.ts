@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useAchievementStore } from '@/store/achievementStore';
 import { GAME_CONSTANTS } from '@/data/gameData';
 import type { PlaystyleGameEndContext } from '@/types/playstyleIsm';
@@ -23,9 +24,9 @@ export function useAchievementTracking() {
     waveActive,
     money,
     maxWaves,
-    gameSpeed,
     customWaveSetId,
   } = useGameStore();
+  const gameSpeed = usePrefsStore((s) => s.gameSpeed);
 
   const {
     onGameStart,

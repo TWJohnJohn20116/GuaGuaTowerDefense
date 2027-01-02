@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useStatsStore } from '@/store/statsStore';
 import { TOWER_DATA } from '@/data/gameData';
 import { useTranslation } from '@/i18n';
@@ -53,7 +54,7 @@ export const InfoSection = () => {
   const isPaused = useGameStore((s) => s.isPaused);
   const isGameOver = useGameStore((s) => s.isGameOver);
   const isVictory = useGameStore((s) => s.isVictory);
-  const gameSpeed = useGameStore((s) => s.gameSpeed);
+  const gameSpeed = usePrefsStore((s) => s.gameSpeed);
   const selectedPath = useGameStore((s) => s.selectedPath);
   const gameDifficulty = useGameStore((s) => s.gameDifficulty);
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useDevStore } from '@/store/devStore';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useTalentStore } from '@/store/talentStore';
 import { useShopStore } from '@/store/shopStore';
 import { TOWER_DATA } from '@/data/gameData';
@@ -122,8 +123,8 @@ const OverlayTest = () => {
 // ============================================================
 
 const SpeedControl = () => {
-  const gameSpeed = useGameStore((s) => s.gameSpeed);
-  const setGameSpeed = useGameStore((s) => s.setGameSpeed);
+  const gameSpeed = usePrefsStore((s) => s.gameSpeed);
+  const setGameSpeed = usePrefsStore((s) => s.setGameSpeed);
   const speeds = [0.25, 0.5, 1, 2, 5, 10];
 
   return (
@@ -229,7 +230,7 @@ const SnapshotControl = () => {
         waveActive: state.waveActive,
         endlessMode: state.endlessMode,
         maxWaves: state.maxWaves,
-        gameSpeed: state.gameSpeed,
+        gameSpeed: usePrefsStore.getState().gameSpeed,
         gameDifficulty: state.gameDifficulty,
         selectedPath: state.selectedPath,
         enemies: state.enemies,
@@ -313,7 +314,7 @@ const StateExport = () => {
       score: state.score,
       currentWave: state.currentWave,
       maxWaves: state.maxWaves,
-      gameSpeed: state.gameSpeed,
+      gameSpeed: usePrefsStore.getState().gameSpeed,
       gameDifficulty: state.gameDifficulty,
       selectedPath: state.selectedPath,
       enemyCount: state.enemies.length,

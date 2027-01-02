@@ -9,6 +9,7 @@ import type { GetState, SetState } from './shared';
 import { loopFlags } from './shared';
 import { loopSink } from './loopEvents';
 import { stepMatch } from '@/engine/stepMatch';
+import { usePrefsStore } from '@/store/prefsStore';
 
 export const createStepMatchFrame =
   (get: GetState, set: SetState) =>
@@ -30,7 +31,7 @@ export const createStepMatchFrame =
         matchModifiers: state.matchModifiers,
         activeProtocol: state.activeProtocol,
         scriptTowerMods: state.scriptTowerMods,
-        gameSpeed: state.gameSpeed,
+        gameSpeed: usePrefsStore.getState().gameSpeed,
       },
       {
         now: Date.now(),
@@ -65,7 +66,7 @@ export const createStepMatchFrame =
       }
     }
 
-    if (result.towerTutorialSlow) set({ gameSpeed: 1 });
+    if (result.towerTutorialSlow) usePrefsStore.setState({ gameSpeed: 1 });
     if (result.enemyInRange) loopFlags.enemyInRange = true;
     if (result.hasNewProjectilesThisFrame) loopFlags.hasNewProjectilesThisFrame = true;
 
@@ -76,5 +77,5 @@ export const createStepMatchFrame =
       selectedTower: finalSelected,
     });
 
-    if (result.projectileTutorialSlow) get().setGameSpeed(1);
+    if (result.projectileTutorialSlow) usePrefsStore.getState().setGameSpeed(1);
   };

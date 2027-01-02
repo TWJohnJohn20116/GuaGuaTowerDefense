@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import type { 
   DifficultyModifiers,
   PathConfig,
@@ -9,11 +8,6 @@ import {
   GAME_CONSTANTS, 
   PATHS, DEFAULT_PATH, DIFFICULTY_MODIFIERS
 } from '@/data/gameData';
-import { 
-  DEFAULT_KEY_BINDINGS,
-  getSavedGameSpeed,
-  saveGameSpeed 
-} from './gameStoreUtils';
 import type { GameStore } from './gameStoreTypes';
 import type { TalentModifiers } from './talentStore';
 import { notifyModScripts } from '@/mod-script/dispatch';
@@ -33,6 +27,7 @@ import { useStatsStore } from './statsStore';
 import { resolveStatsGameMode } from './statsGameMode';
 import { playVictory, stopCustomBgm } from '@/services/audioService';
 import { useSettingsStore } from './settingsStore';
+import { usePrefsStore } from './prefsStore';
 // 事件匯流排接線：把 gameLoop 的 LoopEventSink 接到音效／統計／成就／教學（見 gameLoopBridge.ts）
 import './gameLoopBridge';
 
@@ -49,18 +44,7 @@ const applyTalentToDifficultyModifiers = (
   };
 };
 
-const DEFAULT_GAME_PREFS = {
-  soundEnabled: true,
-  musicEnabled: true,
-  soundVolume: 0.7,
-  musicVolume: 0.5,
-  gameSpeed: getSavedGameSpeed(),
-  keyBindings: DEFAULT_KEY_BINDINGS,
-} as const;
-
-export const useGameStore = create<GameStore>()(
-  persist(
-    (set, get) => ({
+export const useGameStore = create<GameStore>()((set, get) => ({
   // 初始狀態
   scene: 'mainMenu',
   sceneHistory: [],
@@ -72,7 +56,6 @@ export const useGameStore = create<GameStore>()(
   isGameOver: false,
   isVictory: false,
   isPlaytest: false,
-  gameSpeed: DEFAULT_GAME_PREFS.gameSpeed,
   
   // 難度
   gameDifficulty: 'normal',
@@ -147,13 +130,6 @@ export const useGameStore = create<GameStore>()(
   ...AUTO_BATTLE_INITIAL,
   firepowerLevel: 0,
   
-  soundEnabled: DEFAULT_GAME_PREFS.soundEnabled,
-  musicEnabled: DEFAULT_GAME_PREFS.musicEnabled,
-  soundVolume: DEFAULT_GAME_PREFS.soundVolume,
-  musicVolume: DEFAULT_GAME_PREFS.musicVolume,
-
-  keyBindings: { ...DEFAULT_KEY_BINDINGS },
-
   // 場景切換：自動將當前場景推入歷史堆疊，提供 BackButton 智能返回
   setScene: (scene) => {
     const state = get();
@@ -323,7 +299,7 @@ export const useGameStore = create<GameStore>()(
       import('./tutorialStore').then(m => {
         const tutorialStore = m.useTutorialStore.getState();
         if (tutorialStore.isActive) {
-          get().setGameSpeed(1);
+          usePrefsStore.getState().setGameSpeed(1);
         }
       }).catch(e => console.error(e));
     } catch (e) { /* ignore */ }
@@ -344,7 +320,7 @@ export const useGameStore = create<GameStore>()(
       import('./tutorialStore').then(m => {
         const tutorialStore = m.useTutorialStore.getState();
         if (tutorialStore.isActive) {
-          get().setGameSpeed(1);
+          usePrefsStore.getState().setGameSpeed(1);
         }
       }).catch(() => { /* 載入失敗時忽略，不影響恢復流程 */ });
     } catch (e) { /* ignore */ }
@@ -362,14 +338,6 @@ export const useGameStore = create<GameStore>()(
         console.error('[workshop] 無法寫回戰役進度', error);
       });
   },
-  setGameSpeed: (speed) => {
-    saveGameSpeed(speed);
-    
-    // 如果是教學模式，且正在等待敵人死亡，可以允許短暫加速，但如果是為了確保教學流程正常，我們不要覆蓋這個邏輯
-    // 不過我們可以讓遊戲設定正常生效
-    set({ gameSpeed: speed });
-  },
-
   selectTowerType: (type) => set({ selectedTowerType: type, selectedTower: null, multiSelectedTowerIds: [] }),
   selectTower: (tower) => set({ selectedTower: tower, selectedTowerType: null, multiSelectedTowerIds: [] }),
   setHoverPoint: (pos) => set({ hoverPoint: pos }),
@@ -459,21 +427,6 @@ export const useGameStore = create<GameStore>()(
   // 一幀世界步進：stepEnemies → stepTowers → stepProjectileFrame（經 stepMatch 串接；主迴圈用）
   stepMatchFrame: createStepMatchFrame(get, set),
 
-  // 音效設定
-  toggleSound: () => set(state => ({ soundEnabled: !state.soundEnabled })),
-  toggleMusic: () => set(state => ({ musicEnabled: !state.musicEnabled })),
-  setSoundVolume: (volume) => set({ soundVolume: volume }),
-  setMusicVolume: (volume) => set({ musicVolume: volume }),
-
-  // 快捷鍵
-  setKeyBinding: (action, key) => set(state => ({
-    keyBindings: { ...state.keyBindings, [action]: key }
-  })),
-  
-  resetKeyBindings: () => {
-    set({ keyBindings: DEFAULT_KEY_BINDINGS });
-  },
-
   // 自動戰鬥系統（從 gameStoreAutoBattle.ts 導入）
   ...createAutoBattleSlice(get, set),
 
@@ -522,44 +475,4 @@ export const useGameStore = create<GameStore>()(
     autoBattleEnabled: false,
     });
   },
-}),
-    {
-      name: 'guagua-game-prefs',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        soundEnabled: state.soundEnabled,
-        musicEnabled: state.musicEnabled,
-        soundVolume: state.soundVolume,
-        musicVolume: state.musicVolume,
-        keyBindings: state.keyBindings,
-        gameSpeed: state.gameSpeed,
-      }),
-      merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<GameStore>;
-        const legacySpeed = getSavedGameSpeed();
-        return {
-          ...currentState,
-          soundEnabled: persisted.soundEnabled ?? currentState.soundEnabled,
-          musicEnabled: persisted.musicEnabled ?? currentState.musicEnabled,
-          soundVolume: persisted.soundVolume ?? currentState.soundVolume,
-          musicVolume: persisted.musicVolume ?? currentState.musicVolume,
-          gameSpeed: persisted.gameSpeed ?? legacySpeed,
-          keyBindings: {
-            ...DEFAULT_KEY_BINDINGS,
-            ...(persisted.keyBindings ?? {}),
-          },
-        };
-      },
-      onRehydrateStorage: () => (state) => {
-        if (state?.gameSpeed != null) {
-          saveGameSpeed(state.gameSpeed);
-        }
-        void import('@/services/musicService').then((m) => {
-          m.syncMusic(undefined, true);
-        }).catch(() => {
-          // 音樂服務載入失敗（含測試環境已拆卸）時靜默忽略，不讓 rehydrate 失敗
-        });
-      },
-    },
-  ),
-);
+}));

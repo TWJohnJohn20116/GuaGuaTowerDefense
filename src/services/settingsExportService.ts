@@ -5,6 +5,7 @@ import type { KeyBindings } from '@/types/game';
 import type { Language } from '@/i18n';
 import type { HudLayoutState, SettingsState } from '@/store/settingsStore';
 import type { GameStore } from '@/store/gameStoreTypes';
+import type { PrefsState } from '@/store/prefsStore';
 import { APP_VERSION } from '@/services/updateService';
 import { saveStoredSettingsFile } from '@/services/settingsFileDb';
 import {
@@ -22,6 +23,8 @@ interface SettingsExportBridge {
   setSettingsAll: (partial: Partial<Pick<SettingsState, 'themeId' | 'visual' | 'gameplay' | 'audio' | 'controls' | 'hudLayout'>>) => void;
   getGame: () => GameStore;
   setGameState: (partial: Partial<GameStore>) => void;
+  getPrefs: () => PrefsState;
+  setPrefsState: (partial: Partial<PrefsState>) => void;
   getLanguage: () => Language;
   setLanguage: (language: Language) => Promise<void> | void;
   getDefaultHudLayout: () => HudLayoutState;
@@ -90,7 +93,7 @@ function collectSettingsExportPayload(
 
   const b = requireBridge();
   const store = b.getSettings();
-  const game = b.getGame();
+  const prefs = b.getPrefs();
   const payload: SettingsExportPayload = {
     version: SETTINGS_EXPORT_VERSION,
     exportedAt: new Date().toISOString(),
@@ -113,13 +116,13 @@ function collectSettingsExportPayload(
 
   const gamePrefs: Partial<SettingsExportGamePrefs> = {};
   if (selection.masterAudio) {
-    gamePrefs.soundEnabled = game.soundEnabled;
-    gamePrefs.musicEnabled = game.musicEnabled;
-    gamePrefs.soundVolume = game.soundVolume;
-    gamePrefs.musicVolume = game.musicVolume;
+    gamePrefs.soundEnabled = prefs.soundEnabled;
+    gamePrefs.musicEnabled = prefs.musicEnabled;
+    gamePrefs.soundVolume = prefs.soundVolume;
+    gamePrefs.musicVolume = prefs.musicVolume;
   }
-  if (selection.keyBindings) gamePrefs.keyBindings = { ...game.keyBindings };
-  if (selection.gameSpeed) gamePrefs.gameSpeed = game.gameSpeed;
+  if (selection.keyBindings) gamePrefs.keyBindings = { ...prefs.keyBindings };
+  if (selection.gameSpeed) gamePrefs.gameSpeed = prefs.gameSpeed;
   if (Object.keys(gamePrefs).length > 0) payload.gamePrefs = gamePrefs;
 
   return payload;
@@ -252,21 +255,21 @@ function applySettingsPayload(
 
   const gp = payload.gamePrefs;
   if (gp) {
-    const gamePatch: Partial<SettingsExportGamePrefs> = {};
+    const prefsPatch: Partial<SettingsExportGamePrefs> = {};
     if (sections.has('masterAudio')) {
-      if (typeof gp.soundEnabled === 'boolean') gamePatch.soundEnabled = gp.soundEnabled;
-      if (typeof gp.musicEnabled === 'boolean') gamePatch.musicEnabled = gp.musicEnabled;
-      if (typeof gp.soundVolume === 'number') gamePatch.soundVolume = clamp01(gp.soundVolume);
-      if (typeof gp.musicVolume === 'number') gamePatch.musicVolume = clamp01(gp.musicVolume);
+      if (typeof gp.soundEnabled === 'boolean') prefsPatch.soundEnabled = gp.soundEnabled;
+      if (typeof gp.musicEnabled === 'boolean') prefsPatch.musicEnabled = gp.musicEnabled;
+      if (typeof gp.soundVolume === 'number') prefsPatch.soundVolume = clamp01(gp.soundVolume);
+      if (typeof gp.musicVolume === 'number') prefsPatch.musicVolume = clamp01(gp.musicVolume);
     }
     if (sections.has('keyBindings') && gp.keyBindings) {
-      gamePatch.keyBindings = { ...requireBridge().getDefaultKeyBindings(), ...gp.keyBindings };
+      prefsPatch.keyBindings = { ...requireBridge().getDefaultKeyBindings(), ...gp.keyBindings };
     }
-    if (Object.keys(gamePatch).length > 0) {
-      requireBridge().setGameState(gamePatch);
+    if (Object.keys(prefsPatch).length > 0) {
+      requireBridge().setPrefsState(prefsPatch);
     }
     if (sections.has('gameSpeed') && typeof gp.gameSpeed === 'number') {
-      requireBridge().getGame().setGameSpeed(Math.max(0.25, Math.min(10, gp.gameSpeed)));
+      requireBridge().getPrefs().setGameSpeed(Math.max(0.25, Math.min(10, gp.gameSpeed)));
     }
   }
 

@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { createNeutralMatchModifiers } from '@/store/matchModifiers';
 import { makeEnemy, makeTower } from '@/test/fixtures';
 import { DEFAULT_PATH, DIFFICULTY_MODIFIERS, PATHS } from '@/data/gameData';
@@ -37,6 +38,7 @@ const buildScene = () => {
       lastFireTime: 0,
     }));
   }
+  usePrefsStore.setState({ gameSpeed: 1 });
   useGameStore.setState({
     scene: 'game',
     selectedPath: DEFAULT_PATH,
@@ -49,7 +51,6 @@ const buildScene = () => {
     matchModifiers: createNeutralMatchModifiers(),
     activeProtocol: null,
     scriptTowerMods: {},
-    gameSpeed: 1,
     selectedTower: null,
     isGameOver: false,
     enemiesRemaining: ENEMY_COUNT,

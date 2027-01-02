@@ -5,7 +5,7 @@
 
 import type React from 'react';
 import { useTranslation } from '@/i18n';
-import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { keyCodeToDisplayName } from '../SettingsTabs';
@@ -34,8 +34,8 @@ interface ControlsSectionProps {
 
 export function ControlsSection({ filter = '', editingKey, onStartEditKey }: ControlsSectionProps) {
   const { t } = useTranslation();
-  const keyBindings = useGameStore((s) => s.keyBindings);
-  const resetKeyBindings = useGameStore((s) => s.resetKeyBindings);
+  const keyBindings = usePrefsStore((s) => s.keyBindings);
+  const resetKeyBindings = usePrefsStore((s) => s.resetKeyBindings);
 
   const gameplay = useSettingsStore((s) => s.gameplay);
   const toggleGameplay = useSettingsStore((s) => s.toggleGameplay);

@@ -5,6 +5,7 @@ import type { GetState, SetState } from './shared';
 import { loopFlags } from './shared';
 import { loopSink } from './loopEvents';
 import { stepTowers } from '@/engine/towerStep';
+import { usePrefsStore } from '@/store/prefsStore';
 
 export const createUpdateTowers =
   (get: GetState, set: SetState) =>
@@ -22,7 +23,7 @@ export const createUpdateTowers =
       matchModifiers: state.matchModifiers,
       activeProtocol: state.activeProtocol,
       scriptTowerMods: state.scriptTowerMods,
-      gameSpeed: state.gameSpeed,
+      gameSpeed: usePrefsStore.getState().gameSpeed,
       addDamageText: state.addDamageText,
       addImpactParticles: state.addImpactParticles,
       addShake: state.addShake,
@@ -48,7 +49,7 @@ export const createUpdateTowers =
           : t);
       }
     }
-    if (result.tutorialSlow) set({ gameSpeed: 1 });
+    if (result.tutorialSlow) usePrefsStore.setState({ gameSpeed: 1 });
     if (result.enemyInRange) loopFlags.enemyInRange = true;
     if (result.hasNewProjectilesThisFrame) loopFlags.hasNewProjectilesThisFrame = true;
     set({ towers: finalTowers, enemies: result.enemies, projectiles: result.projectiles });

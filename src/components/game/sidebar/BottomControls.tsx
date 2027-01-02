@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useTutorialStore, INTERACTIVE_TUTORIAL_STEPS } from '@/store/tutorialStore';
 import { useTranslation } from '@/i18n';
 import {
@@ -33,8 +34,8 @@ export const BottomControls = () => {
   const allEnemiesSpawned = useGameStore((s) => s.allEnemiesSpawned);
   const enemyCount = useGameStore((s) => s.enemies.length);
   const skipWave = useGameStore((s) => s.skipWave);
-  const gameSpeed = useGameStore((s) => s.gameSpeed);
-  const setGameSpeed = useGameStore((s) => s.setGameSpeed);
+  const gameSpeed = usePrefsStore((s) => s.gameSpeed);
+  const setGameSpeed = usePrefsStore((s) => s.setGameSpeed);
   const isPaused = useGameStore((s) => s.isPaused);
   const pauseGame = useGameStore((s) => s.pauseGame);
   const resumeGame = useGameStore((s) => s.resumeGame);

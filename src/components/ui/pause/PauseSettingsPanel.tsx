@@ -5,6 +5,7 @@
 
 import { motion } from 'framer-motion';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { VolumeSlider } from '@/components/ui/VolumeSlider';
@@ -25,16 +26,16 @@ export function PauseSettingsPanel() {
  const { t } = useTranslation();
  const g = t.game;
  const s = t.settings;
- const gameSpeed = useGameStore((st) => st.gameSpeed);
- const setGameSpeed = useGameStore((st) => st.setGameSpeed);
- const soundEnabled = useGameStore((st) => st.soundEnabled);
- const musicEnabled = useGameStore((st) => st.musicEnabled);
- const soundVolume = useGameStore((st) => st.soundVolume);
- const musicVolume = useGameStore((st) => st.musicVolume);
- const toggleSound = useGameStore((st) => st.toggleSound);
- const toggleMusic = useGameStore((st) => st.toggleMusic);
- const setSoundVolume = useGameStore((st) => st.setSoundVolume);
- const setMusicVolume = useGameStore((st) => st.setMusicVolume);
+ const gameSpeed = usePrefsStore((st) => st.gameSpeed);
+ const setGameSpeed = usePrefsStore((st) => st.setGameSpeed);
+ const soundEnabled = usePrefsStore((st) => st.soundEnabled);
+ const musicEnabled = usePrefsStore((st) => st.musicEnabled);
+ const soundVolume = usePrefsStore((st) => st.soundVolume);
+ const musicVolume = usePrefsStore((st) => st.musicVolume);
+ const toggleSound = usePrefsStore((st) => st.toggleSound);
+ const toggleMusic = usePrefsStore((st) => st.toggleMusic);
+ const setSoundVolume = usePrefsStore((st) => st.setSoundVolume);
+ const setMusicVolume = usePrefsStore((st) => st.setMusicVolume);
  const openSettingsFromPause = useGameStore((st) => st.openSettingsFromPause);
 
  const visual = useSettingsStore((st) => st.visual);

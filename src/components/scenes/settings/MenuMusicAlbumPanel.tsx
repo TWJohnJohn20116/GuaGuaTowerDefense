@@ -25,7 +25,7 @@ import { countCachedMenuAlbumTracks } from '@/services/music/menuMusicCache';
 import { ensureMenuAlbumCached } from '@/services/audioCache/menuJamendoService';
 import { isJamendoConfigured } from '@/services/audioCache/jamendoClient';
 import { syncMusic, unlockMusic, previewMenuAlbum, stopMenuAlbumPreview } from '@/services/musicService';
-import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useTranslation } from '@/i18n';
 import { playUiHover } from '@/services/audioService';
 
@@ -186,7 +186,7 @@ export function MenuMusicAlbumPanel() {
   const shuffle = useMenuMusicStore((s) => s.shuffle);
   const setSelectedAlbumId = useMenuMusicStore((s) => s.setSelectedAlbumId);
   const setShuffle = useMenuMusicStore((s) => s.setShuffle);
-  const musicEnabled = useGameStore((s) => s.musicEnabled);
+  const musicEnabled = usePrefsStore((s) => s.musicEnabled);
 
   const [cacheMap, setCacheMap] = useState<Record<string, number>>({});
   const [downloading, setDownloading] = useState(false);

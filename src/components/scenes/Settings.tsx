@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { usePrefsStore } from '@/store/prefsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { DEFAULT_KEY_BINDINGS } from '@/store/gameStoreUtils';
 import type { KeyAction } from '@/types/game';
@@ -48,7 +49,7 @@ export default function Settings() {
   const { t } = useTranslation();
   const goBackScene = useGameStore((s) => s.goBackScene);
   const setQuickPlaceMode = useGameStore((s) => s.setQuickPlaceMode);
-  const setKeyBinding = useGameStore((s) => s.setKeyBinding);
+  const setKeyBinding = usePrefsStore((s) => s.setKeyBinding);
   const gameplay = useSettingsStore((s) => s.gameplay);
 
   const [activeNav, setActiveNav] = useState<SettingsNavId>('general');
@@ -294,7 +295,7 @@ function ResetAllPanel() {
       return;
     }
     resetAll();
-    useGameStore.setState({
+    usePrefsStore.setState({
       soundEnabled: true,
       musicEnabled: true,
       soundVolume: 0.7,
