@@ -5643,6 +5643,20 @@ export const zhTW = {
       decrease: '減',
       increase: '加',
     },
+    stressTestHud: {
+      ariaLabel: '壓力測試監控',
+      collecting: '收集…',
+      needsGame: ' · 需進遊戲',
+      noPath: ' · 無路徑',
+    },
+    towerShootPreview: {
+      projectile: '投射物',
+      laser: '雷射光束',
+      lightning: '連鎖閃電',
+      flame: '火焰噴射',
+      wind: '風刃擊退',
+      none: '產金',
+    },
     devStatusBar: {
       infiniteMoney: '無限金錢',
       infiniteHealth: '無限生命',
