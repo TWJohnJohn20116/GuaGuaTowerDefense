@@ -1,35 +1,28 @@
-// 遊戲迴圈：擊殺敵人結算（金錢/分數/成就/統計 + 死亡動畫）
+// 遊戲迴圈：擊殺敵人結算 orchestrator
+// 結算規則（賞金光環、金錢／分數）已搬到 src/engine/enemyKill.ts（P4 第四刀，純函式）；
+// 本檔只負責寫回 store 與觸發對外副作用（死亡動畫、金錢文字、loopSink）。
 import type { GetState, SetState } from './shared';
 import { loopSink } from './loopEvents';
-import { collectMoneyAuras, getKillBountyBonus } from '@/data/moneyAura';
+import { resolveEnemyKill } from '@/engine/enemyKill';
 
 export const createRemoveEnemy =
   (get: GetState, set: SetState) =>
   (id: string) => {
-    const { enemies, money, score, addDeathAnimation, towers } = get();
-    const enemy = enemies.find(e => e.id === id);
-    if (!enemy) return;
-
-    const bounty = getKillBountyBonus(
-      enemy.x,
-      enemy.y,
-      enemy.reward,
-      collectMoneyAuras(towers),
-    );
-    const gained = enemy.reward + bounty;
+    const { enemies, money, score, addDeathAnimation, towers, addMoneyText } = get();
+    const result = resolveEnemyKill(enemies, towers, money, score, id);
+    if (!result) return;
 
     set({
-      enemies: enemies.filter(e => e.id !== id),
-      money: money + gained,
-      score: score + enemy.reward,
+      enemies: result.enemies,
+      money: result.money,
+      score: result.score,
     });
 
     // 觸發死亡動畫
-    if (addDeathAnimation) addDeathAnimation(enemy);
-    if (bounty > 0) get().addMoneyText(enemy.x, enemy.y, bounty, true);
+    if (addDeathAnimation) addDeathAnimation(result.enemy);
+    if (result.bounty > 0) addMoneyText(result.enemy.x, result.enemy.y, result.bounty, true);
 
     // 對外副作用（擊殺音／成就／統計）統一走 LoopEventSink，實際接線在 gameLoopBridge；
     // 模擬層不再直接 import 那些 store／service（見 scripts/ci/boundaries.mjs）。
-    const isBoss = enemy.type === 'boss' || enemy.type === 'miniboss';
-    loopSink.enemyDied(enemy.type, isBoss, enemy.maxHealth, gained);
+    loopSink.enemyDied(result.enemy.type, result.isBoss, result.enemy.maxHealth, result.gained);
   };
