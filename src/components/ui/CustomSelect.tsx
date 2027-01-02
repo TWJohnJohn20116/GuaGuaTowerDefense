@@ -12,6 +12,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, useId } from 'react'
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDownIcon, CheckIcon, SearchIcon } from './Icons';
+import { useTranslation } from '@/i18n';
 import {
   SIZE, VARIANT, ACCENT, VARIANT_DEFAULT_ACCENT, HIGHLIGHT_BG, TRANSPARENT_BG,
 } from './customSelectStyles';
@@ -116,7 +117,7 @@ export function CustomSelect<T extends string = string>({
   value,
   onChange,
   options,
-  placeholder = '請選擇',
+  placeholder,
   icon,
   className = '',
   menuClassName = '',
@@ -131,11 +132,15 @@ export function CustomSelect<T extends string = string>({
   gridCardLayout = 'vertical',
   gridMeta = false,
   searchable = false,
-  searchPlaceholder = '搜尋…',
+  searchPlaceholder,
   groups,
   footer,
-  emptyText = '無相符項目',
+  emptyText,
 }: CustomSelectProps<T>) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t.content.customSelect.placeholder;
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t.content.customSelect.searchPlaceholder;
+  const resolvedEmptyText = emptyText ?? t.content.customSelect.empty;
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [query, setQuery] = useState('');
@@ -335,7 +340,7 @@ export function CustomSelect<T extends string = string>({
             ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPlaceholder}
+            placeholder={resolvedSearchPlaceholder}
             className="flex-1 bg-transparent border-none text-[11px] text-[var(--arc-ink)] placeholder:text-[var(--arc-ink-4)] focus:outline-none"
           />
         </div>
@@ -351,7 +356,7 @@ export function CustomSelect<T extends string = string>({
       >
         {ordered.length === 0 && (
           <div className="text-center py-8 text-[10px] font-bold tracking-widest text-[var(--arc-ink-4)] uppercase">
-            {emptyText}
+            {resolvedEmptyText}
           </div>
         )}
 
@@ -418,7 +423,7 @@ export function CustomSelect<T extends string = string>({
             )}
             <span className="flex-1 min-w-0 text-left">
               <span className={`block ${sz.richLabel} font-extrabold tracking-wider truncate ${selectedOption ? 'text-[var(--arc-ink)]' : 'text-[var(--arc-ink-4)]'}`}>
-                {selectedOption?.label || placeholder}
+                {selectedOption?.label || resolvedPlaceholder}
               </span>
               {selectedOption?.description && (
                 <span className="block text-[9px] text-[var(--arc-ink-4)] font-mono truncate mt-0.5">
@@ -436,7 +441,7 @@ export function CustomSelect<T extends string = string>({
               </span>
             )}
             <span className={`truncate ${selectedOption ? '' : 'opacity-50'}`}>
-              {selectedOption?.label || placeholder}
+              {selectedOption?.label || resolvedPlaceholder}
             </span>
           </span>
         )}
