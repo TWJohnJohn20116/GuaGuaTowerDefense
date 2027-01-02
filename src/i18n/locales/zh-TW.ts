@@ -5643,6 +5643,14 @@ export const zhTW = {
       decrease: '減',
       increase: '加',
     },
+    perfOverlay: {
+      enemies: '敵人',
+      towers: '塔',
+      projectiles: '子彈',
+      collecting: '收集中...',
+      totalPerFrame: '每幀總耗時',
+      window: '視窗',
+    },
     scene3d: {
       cameraAngle: '斜視',
       cameraTop: '俯視',
