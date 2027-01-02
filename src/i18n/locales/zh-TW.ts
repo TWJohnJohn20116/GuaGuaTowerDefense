@@ -3793,6 +3793,7 @@ export const zhTW = {
     fileListSortBy: "依{label}排序",
     sourceLinksTitle: "資料來源",
     sourceLinksHint: "點擊可在檔案庫中開啟對應原始碼",
+    sourceLinksMore: "另有 {n} 個檔案…",
     fileTreeTitle: "資料夾",
     fileCategoryRoot: "src 根目錄",
     fileCategoryOther: "其他",
@@ -5634,6 +5635,9 @@ export const zhTW = {
       placeholder: '請選擇',
       searchPlaceholder: '搜尋…',
       empty: '無相符項目',
+    },
+    searchInput: {
+      placeholder: '搜尋...',
     },
     autoBattle: {
       title: 'AI 自動戰鬥',
