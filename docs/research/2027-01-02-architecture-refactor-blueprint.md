@@ -338,5 +338,6 @@ export type EngineEvent =
 - 工作樹仍有 23 個 modified WIP（含 `main.tsx`、`audioService.ts`、`musicService.ts`、`ReplayDetail.tsx`、`InfoSection.tsx` 等），P3 與 P5b 部分 importer 都踩到；WIP 被提交或收起前不動那些檔。
 - P5a 進度（round 18）：`zh-TW.ts` 的 `content` 下新增 `customSelect` 子命名空間（`placeholder: '請選擇'`／`searchPlaceholder: '搜尋…'`／`empty: '無相符項目'`）；`src/components/ui/CustomSelect.tsx` 的三個預設文案改走 `useTranslation()`（`placeholder ?? t.content.customSelect.placeholder` 等，呼叫端覆寫優先）。commit `59526f2`、`82035e0`；本機 `npm run i18n:check` 通過（無孤兒鍵）、`guards --debt` 持平；CI run `53266155552` 因 GitHub runner 佇塞尚未取得結論（後續已轉 success）。
 - P5a 進度（round 19）：`zh-TW.ts` 新增 `encyclopedia.sourceLinksMore`（'另有 {n} 個檔案…'）與 `content.searchInput.placeholder`（'搜尋...'）；`EncyclopediaSourceLinks.tsx` 改用 `.replace('{n}', String(overflow))`；`CustomInput.tsx` 的 `SearchInput` 改成函式本體加 `useTranslation()`（`props.placeholder ?? t.content.searchInput.placeholder`，呼叫端覆寫優先）。commit `2156651`、`c91f8c0`、`048a15c`，CI run `53266822015` success。
+- P5a 進度（round 20）：`zh-TW.ts` 新增 `content.devNumberInput.decrease`（'減'）／`increase`（'加'）；`dev-panel/common.tsx` 的 `DevNumberInput` 加 `useTranslation()`，兩個 `aria-label` 改走 i18n。commit `6ec3c0a`、`a655ab2`，CI run `53267002916` success。
 
 
