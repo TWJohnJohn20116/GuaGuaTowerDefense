@@ -16,6 +16,7 @@ import type {
   AutoBattleRule,
   AutoBattleWeights,
 } from '@/types/autobattle';
+import type { MatchModifiers } from '@/types/matchModifiers';
 
 /** 從暫停／遊戲內跳轉百科時帶入的分頁與項目 */
 export interface EncyclopediaDeepLink {
@@ -88,6 +89,8 @@ export interface GameStore {
   // 難度
   gameDifficulty: GameDifficulty;
   difficultyModifiers: DifficultyModifiers;
+  /** 本局開局時快照的養成倍率：模擬層只讀這份，不讀 talentStore 的即時值 */
+  matchModifiers: MatchModifiers;
   
   // 资源
   money: number;

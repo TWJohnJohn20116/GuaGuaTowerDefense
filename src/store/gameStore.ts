@@ -15,6 +15,7 @@ import {
   saveGameSpeed 
 } from './gameStoreUtils';
 import type { GameStore } from './gameStoreTypes';
+import type { TalentModifiers } from './talentStore';
 import { notifyModScripts } from '@/mod-script/dispatch';
 import { createTowerActions } from './gameStoreActions';
 import { createWaveActions } from './gameStoreWave';
@@ -25,14 +26,17 @@ import { createEffectActions } from './gameStoreEffects';
 import { createPlayerSkillActions, createInitialPlayerSkillStates } from './gameStorePlayerSkills';
 import { createStressTestActions } from './stressTestActions';
 import { createEmptyMatchState } from './matchState';
+import { createMatchModifiers, createNeutralMatchModifiers } from './matchModifiers';
 import { useTalentStore } from './talentStore';
 import { useStatsStore } from './statsStore';
 import { resolveStatsGameMode } from './statsGameMode';
 import { playVictory, stopCustomBgm } from '@/services/audioService';
 import { useSettingsStore } from './settingsStore';
 
-const applyTalentToDifficultyModifiers = (base: DifficultyModifiers): DifficultyModifiers => {
-  const talent = useTalentStore.getState().getModifiers();
+const applyTalentToDifficultyModifiers = (
+  base: DifficultyModifiers,
+  talent: TalentModifiers,
+): DifficultyModifiers => {
   return {
     ...base,
     startingMoney: Math.round(base.startingMoney * talent.startingMoneyMult + talent.startingMoneyFlat),
@@ -70,6 +74,7 @@ export const useGameStore = create<GameStore>()(
   // 難度
   gameDifficulty: 'normal',
   difficultyModifiers: DIFFICULTY_MODIFIERS.normal,
+  matchModifiers: createNeutralMatchModifiers(),
   
   money: GAME_CONSTANTS.INITIAL_MONEY,
   health: GAME_CONSTANTS.INITIAL_HEALTH,
@@ -264,7 +269,10 @@ export const useGameStore = create<GameStore>()(
       ? customModifiers 
       : DIFFICULTY_MODIFIERS[difficulty] || DIFFICULTY_MODIFIERS['normal'];
 
-    const modifiers = applyTalentToDifficultyModifiers(baseModifiers);
+    // 開局一次快照：起始經濟進 difficultyModifiers，戰鬥期倍率進 matchModifiers；
+    // 局內（含 updateTowers）只讀快照，開局後再點天賦不影響本局。
+    const talentMods = useTalentStore.getState().getModifiers();
+    const modifiers = applyTalentToDifficultyModifiers(baseModifiers, talentMods);
     
     // 自由地圖：不再膨脹成格子陣列，直接把本局地圖定義掛上
     const activeMap = PATHS[actualPathName] ?? null;
@@ -293,6 +301,7 @@ export const useGameStore = create<GameStore>()(
       activeMap,
       gameDifficulty: difficulty,
       difficultyModifiers: modifiers,
+      matchModifiers: createMatchModifiers(talentMods),
       money: modifiers.startingMoney ?? GAME_CONSTANTS.INITIAL_MONEY,
       health: modifiers.startingHealth ?? GAME_CONSTANTS.INITIAL_HEALTH,
       endlessMode: endless,

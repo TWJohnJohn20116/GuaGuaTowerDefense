@@ -10,6 +10,7 @@ import type { GameStore } from './gameStoreTypes';
 import { GAME_CONSTANTS } from '@/data/gameData';
 import { getMatchSessionReset } from '@/data/matchSessionReset';
 import { createInitialPlayerSkillStates } from './gameStorePlayerSkills';
+import { createNeutralMatchModifiers } from './matchModifiers';
 
 /** 一局戰鬥中、每次開始/結束都必須歸零的欄位 */
 type MatchOwnedKey =
@@ -56,9 +57,11 @@ type MatchOwnedKey =
   | 'scriptTowerMods'
   | 'matchKills'
   | 'matchLeaks'
-  | 'scriptWaveDelayMs';
+  | 'scriptWaveDelayMs'
+  | 'matchModifiers';
 
 export const createEmptyMatchState = (): Pick<GameStore, MatchOwnedKey> => ({
+  matchModifiers: createNeutralMatchModifiers(),
   previewMap: null,
   money: GAME_CONSTANTS.INITIAL_MONEY,
   health: GAME_CONSTANTS.INITIAL_HEALTH,
