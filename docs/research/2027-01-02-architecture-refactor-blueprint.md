@@ -1,0 +1,248 @@
+# 架構重構藍圖：從 God Store 到分層引擎
+
+- 日期：2027-01-02
+- 狀態：提案（本輪未改任何程式碼）
+- 範圍：`src/store/**`、`src/mod-script/**`、`src/workshop/**`、`src/components/**`、`src/styles/**`、`src/i18n/**`
+- 方法：唯讀掃描（`ops_glob`／`ops_grep`／`ops_read_files`）。本會話 `ops_bash` 回報 EXECUTOR_UNAVAILABLE，未能跑 `gh run list` 或 `guards --debt`，所有計數皆為本輪直接掃描結果，與 `架構圖.html` §22 的舊數字可能有時間差。
+- 決策前提（來自使用者）：方向＝架構重構；第一波**可破存檔、可砍場景**；先要藍圖＋第一階段；痛點全選、由我判斷優先序。
+
+---
+
+## 0. 一頁摘要
+
+**問題不是 878 個檔太多，而是三個結構性糾纏：**
+
+1. **一個 store 同時裝六種生命週期的狀態**：場景路由、持久化偏好、世界實體、局內 UI 選取、自動戰鬥、壓力測試／試玩，全部在 `useGameStore`（551 行組裝、`gameStoreTypes.ts` 350 行、約 208 個欄位／方法）。
+2. **模擬層反向依賴元層與服務**：`gameLoop/updateTowers.ts` 直接 import `talentStore`、`statsStore`、`tutorialStore`、`audioService`；每幀模擬讀取「玩家養成」與「設定」，讓戰鬥不可重現、不可單測、不可無頭回放。
+3. **同一件事有多份真相**：局內欄位在 `GameStore` 介面、`matchState.ts` 的 `MatchOwnedKey`（44 個鍵）與 `gameStore.ts` 的 `partialize`（6 個鍵）各寫一次；設計語彙 `arc-*`／`cn-*`／`hl-*`／`bd-*` 四套並存；文件（AGENTS.md、README）與實際程式碼漂移。
+
+**提議的目標架構（三段式）：**
+
+```
+UI（scenes / components）
+   │  只讀投影、只派 intent
+   ▼
+State 層（Zustand 薄殼）
+   ├─ shellStore   ：scene / sceneHistory / overlay / deep link（不持久化）
+   ├─ prefsStore   ：音效、音樂、鍵位、速度（持久化，單一版本化 schema）
+   └─ matchStore   ：MatchWorld 的 React 投影（HUD 用的 money/health/wave/selected…）
+   ▲  事件（EngineEvent）                │ intent（start/pause/place/sell/upgrade…）
+   │                                     ▼
+Engine 層（純 TypeScript，零 React、零 store、零 services）
+   ├─ engine/world.ts      MatchWorld 資料
+   ├─ engine/modifiers.ts  MatchModifiers（開局快照：難度×天賦×協同×協議）
+   ├─ engine/step.ts       stepMatch(world, dt, intents) → { world, events }
+   └─ engine/events.ts     EngineEvent 聯集
+   ▲
+Services（音效／統計／成就／存檔）＝ 事件的訂閱者，不再被模擬層 import
+```
+
+**路線圖：** P0 護欄與基線 → **P1 契約與快照（不改行為，第一階段）** → P2 事件匯流排＋去 meta/服務依賴 → P3 拆 store＋單一存檔信封 → P4 headless 引擎化 → P5 UI／設計語彙／i18n 收斂與砍除。
+
+**效能是驗收的一部分：** 每個階段都要對照 §6 的基線（主 chunk、stage avg、p95 幀時間、canvas 呼叫次數、冷卻快路徑比值）；任一項回退 >10% 即回滾該階段。P4 的改善目標是壓測 p95 幀時間 −20%、主迴圈 stage 總 avg −25%。
+
+---
+
+## 1. 現況診斷（附證據）
+
+| # | 症狀 | 證據（本輪掃描） | 影響 |
+|---|---|---|---|
+| 1.1 | 單一 God Store | `src/store/gameStore.ts` 551 行；`gameStoreTypes.ts` 350 行、約 208 個欄位／方法宣告；`create(...)` 內以 spread 組裝 8 個 slice 工廠（tower／wave／loop／autobattle／effects／playerSkills／stressTest 等） | 任何局內狀態變動都喚醒整個 store；新功能只能往同一個介面加欄位 |
+| 1.2 | 模擬層依賴元層與服務 | `gameLoop/updateTowers.ts` 頂部 import：`../talentStore`、`../statsStore`、`../tutorialStore`、`@/services/audioService`（另有 `gameStoreWave`／`updateEnemies` 等）；`src/store` 內跨 store 相對／絕對 import 共 17 處、分佈 10 個檔 | 戰鬥結果取決於外部可變狀態；重播／bench／單測都要 mock 一堆 store |
+| 1.3 | 局內狀態多份清單 | `matchState.ts` 的 `MatchOwnedKey` 手抄 44 個鍵；`GameStore` 介面再列一次；`gameStore.ts` 的 `partialize` 另列 6 個偏好鍵 | 新增局內欄位漏一處就出現「重開局殘留舊狀態」 |
+| 1.4 | 持久化碎片化 | 12 個 `persist` 名稱：`guagua-game-prefs`、`guagua-settings`、`guagua-mods`、`guagua-menu-music`、`guagua-talent-storage`、`guagua-workshop`、`guagua-workshop-progress`、`melon-td-achievements`、`tower-shop-storage`、`tower-skin-storage`、`stats-storage`、`devStore`；只有 5 個有 `version`／`migrate`（modStore v4、shopStore v2、skinStore v2、talentStore v1、workshopStore v1） | 舊存檔相容靠運氣；無法整體匯出／遷移 |
+| 1.5 | 設計語彙多套並存 | 類名使用：`arc-*` 2,562 次／263 檔、`cn-*` 1,684 次／233 檔、`hl-*` 82 次／3 檔（但 `components/hl` 被 20+ 檔 import）；tailwind.config.js 把 `arc` 與 `hl` 都映射到 `--arc-*`；`themes.css` 定義 `--cn-*` 與 `--bd-*` 別名；實際樣式入口是 `src/styles/index.css` → `candy.css`＋`themes.css`，**沒有** AGENTS.md 說的 `hardline.css` | 改一個顏色要追四個前綴；新人（與 AI）照文件會找錯檔 |
+| 1.6 | 模組邊界靠動態 import 繞 | `mod-script/dispatch.ts` 用 `void import('./runtime')` 避免 `gameStore` 靜態依賴；`mod-script/runtime.ts`（406 行）直接 import `useModStore`／`useModScriptStore`；`src/components/scenes/mod-editor-scene/` 是空目錄 | 依賴圖不可靜態分析；layering 規則（AGENTS §4.1）只存在文件裡 |
+| 1.7 | i18n 體量與硬編碼 | 10 個語系檔：`zh-TW.ts` 5,760 行、`ja.ts` 4,497、`en.ts` 4,173；`src/**`（排除 locales）含漢字的行 11,415 行、分佈 802 檔（含註解，不等於可見字串）；AGENTS 自列 445 條硬編碼中文待清 | 改一句文案動 10 個檔；缺鍵靠回退 |
+| 1.8 | 文件漂移 | README 寫 954 檔／178,537 行；AGENTS.md 寫 878 檔／約 18.3 萬行；AGENTS.md 引用不存在的 `hardline.css`、`--hl-*`、`--arc-*` 之外的舊 token；`架構圖.html` §22 仍有 20+ 項未還 | 指示本身不可信，AI 每次都要重新猜 |
+| 1.9 | 檔案規模分佈（健康的部分） | `src/**/*.ts(x)` 878 檔；`store/` 56 檔、`data/` 115 檔、`components/**/*.tsx` 313 檔、`services/*.ts` 23 檔、測試 174 檔；最大債檔：`achievementStore.ts` 1,027 行、`gameStoreActions.ts` 785、`updateEnemies.ts` 624、`updateProjectiles.ts` 586、`updateTowers.ts` 577、`gameStore.ts` 551 | 大多已模組化，重構可以漸進，不需大爆炸重寫 |
+
+**判讀：** 這個專案不是「爛攤子」，而是**分層長出來了、邊界沒長出來**。所以「顛覆性」應該花在邊界重畫（engine／state／services／ui），而不是再拆幾個 888 行以下的檔。
+
+---
+
+## 2. 目標架構
+
+### 2.1 分層與允許的 import 方向
+
+| 層 | 目錄（目標） | 可以 import | 禁止 import |
+|---|---|---|---|
+| L0 型別 | `src/types/**` | 無（只有型別） | 任何執行期模組 |
+| L1 純資料／規則 | `src/data/**`、`src/engine/**`（新） | `types`、`utils`、其他純資料模組 | `store`、`components`、`services`、React |
+| L2 引擎協調 | `src/engine/step.ts`、`src/engine/events.ts` | L0、L1 | 同上 |
+| L3 狀態 | `src/store/shellStore.ts`、`prefsStore.ts`、`matchStore.ts`（新）＋既有 meta stores | L0–L2、`utils`、其他 store（僅限 orchestration 層） | `components`、`services` 的執行期 import（用注入） |
+| L4 服務 | `src/services/**` | L0、L1；可透過注入的 callback 呼叫 store | 靜態 import `store` |
+| L5 UI | `src/components/**`、`src/App.tsx` | L0–L4 的公開介面 | 直接讀寫世界實體（只能透過 hooks／intents） |
+
+### 2.2 核心契約草案（P1 就要落地的部分）
+
+```ts
+// src/types/matchModifiers.ts（新）
+export interface MatchModifiers {
+  startingMoney: number;
+  startingHealth: number;
+  towerCostMult: number;
+  enemyRewardMult: number;
+  // 之後逐項搬入：talent 的傷害／射速／暴擊倍率、協議倍率、協同倍率
+}
+
+// src/types/engineEvents.ts（新）
+export type EngineEvent =
+  | { type: 'enemyKilled'; enemyId: string; enemyType: string; reward: number; x: number; y: number }
+  | { type: 'towerFired'; towerId: string; towerType: string }
+  | { type: 'waveCleared'; wave: number }
+  | { type: 'moneyChanged'; delta: number; reason: string };
+
+// src/engine/step.ts（P4 才真正搬遷；P1 只立型別）
+// stepMatch(world: MatchWorld, dt: number, ctx: StepContext): { world: MatchWorld; events: EngineEvent[] }
+```
+
+### 2.3 為什麼不是「把世界狀態拆成很多小 store」
+
+世界狀態（enemies／towers／projectiles／money／health／wave）必須在同一幀內保持一致：塔殺死敵人、敵人掉錢、波次判定，任何一格拆成獨立 store 都會產生跨 store 的半更新狀態。所以：**世界留在單一 `MatchWorld`（先留在 store 裡，P4 移進 engine），React 只讀 `matchStore` 的投影；外殼狀態（路由、偏好）才拆出去。**
+
+### 2.4 存檔策略（使用者已允許破存檔）
+
+- 目標：單一 `guagua-save` 信封，`{ schemaVersion, prefs, meta: { achievements, talent, shop, skins, stats, workshop, mods }, match?: 不存（進行中局不跨程序） }`。
+- 12 個 persist 收斂成 1 個（或 2 個：`prefs` 與 `meta`），帶 `version` 與集中 `migrate`。
+- 因使用者允許破存檔：**不保留 5 個舊 migrate 的相容路徑**，只留「舊 key 讀到就丟棄並寫新信封」的降級邏輯。
+
+---
+
+## 3. 分階段路線圖
+
+| 階段 | 目標 | 主要改動 | 驗收 | 風險 |
+|---|---|---|---|---|
+| **P0 護欄** | 量得出、退得回 | 確認 main CI 綠；建立 `guards --boundaries`（新唯讀掃描）；記錄 `test:bench` 基線 | CI 綠；boundaries 基準表寫進報告；bench 數字留檔 | 低 |
+| **P1 契約與快照（第一階段）** | 不改玩家可見行為，先把「開局快照」與「事件型別」立起來 | 見 §4 | CI 綠、guards 不增、無 UI 變更、bench 不退化 | 低–中 |
+| **P2 去耦合** | 模擬層不再 import meta／服務 | 音效改事件訂閱；統計／成就改批次事件消費；`updateTowers`／`updateEnemies` 移除 `talentStore`／`statsStore`／`tutorialStore` import | boundaries 規則從 allowlist 收緊；行為測試不變 | 中 |
+| **P3 拆 store** | shell／prefs／match 三分；單一存檔信封 | `useGameStore` 拆為 3 個 store；persist 收斂為 1 個 schemaVersion；`MatchOwnedKey` 由世界型別推導 | 舊 key 可被安全忽略；無殘留狀態測試 | 中–高 |
+| **P4 Headless 引擎** | `stepMatch` 純函式化 | 世界移入 `src/engine/world.ts`；spatialHash 與冷卻快路徑原樣搬；store 只剩投影 | 174 個測試＋新引擎單測綠；bench 不退化；可無頭回放 | 高 |
+| **P5 收斂與砍除** | 設計語彙、i18n、遺留碼 | `hl-*` 退役、`--bd-*`／`--cn-*`／`--arc-*` 收斂為一層 token；i18n 分域＋硬編碼清理；刪空目錄與死碼 | visual-check 全場景 OK；i18n:check 通過 | 中 |
+
+> 每個階段的「驗收」都附帶 §6.5 的效能 gate；未過 gate 不得宣稱效能提升，也不得合入下一階段。
+
+---
+
+## 4. 第一階段（P1）細節：契約、快照、守門
+
+**P1 的定義：玩家看得到的東西零變化；改的是「開局時把外部狀態快照進局內」與「新增引擎事件的型別與掃描規則」。**
+
+### 4.1 工作項（每項可獨立 commit、獨立 revert）
+
+| # | 改動 | 檔案 | 說明 |
+|---|---|---|---|
+| 1 | 新增 `MatchModifiers` 型別 | `src/types/matchModifiers.ts`（新） | 只放局內需要的倍率；欄位先涵蓋 `applyTalentToDifficultyModifiers` 目前算的 4 項 |
+| 2 | 新增快照純函式 | `src/store/matchModifiers.ts`（新） | `snapshotMatchModifiers(difficulty, talentModifiers)`；只依賴型別與 `DIFFICULTY_MODIFIERS`，可單測 |
+| 3 | 開局寫入快照 | `src/store/gameStore.ts`、`src/store/matchState.ts`、`src/store/gameStoreTypes.ts` | `startGame` 時把快照放進局內狀態（`MatchOwnedKey` 加一鍵，重開局一併歸零） |
+| 4 | 模擬層改讀快照 | `src/store/gameLoop/updateTowers.ts`、`updateProjectiles.ts` 等 | 先只把 `talentStore` 讀取改為讀 `get().matchModifiers`；`statsStore`／`tutorialStore`／`audioService` 留到 P2 |
+| 5 | 新增事件型別 | `src/types/engineEvents.ts`（新） | 只有型別與聯集，不改執行期 |
+| 6 | 新增邊界守門 | `scripts/ci/guards.mjs` | 新旗標 `--boundaries`：掃 `src/store/gameLoop/**` 對 `@/store/*Store` 與 `@/services/**` 的 import，先以現狀為棘輪基準（只准降） |
+| 7 | 行為測試 | `src/test/matchModifiers.test.ts`（新） | 斷言：快照倍率＝預期值；開局後改天賦不影響本局 |
+| 8 | 效能基線 | `docs/research/2027-01-02-perf-baseline.md`（新） | P0 一次量完 §6.2 全部指標（bundle、stage avg、p95 幀時間、canvas 呼叫次數、冷卻快路徑比值、bench），記錄 CI run id；P1 完成後同 runner 對照一次 |
+
+### 4.2 驗收標準（DoD）
+
+1. GitHub Actions `ci.yml` 的 static（typecheck／i18n／debt／build）與 test 全綠（由 push 後 `gh run watch` 判定；本會話 `ops_bash` 不可用時，以 CI run id 為準）。
+2. `node scripts/ci/guards.mjs --debt` 的基準不增（as any／硬編碼中文／零引用 export／超限檔）。
+3. 新增的 `--boundaries` 基準表寫進報告；之後每階段只能降。
+4. 未動任何 UI 檔案 → 不需 visual-check；若有動，依 AGENTS §13.10 跑 `scripts/visual-check.mjs` 並看 `contact-sheet.png`。
+5. 不改存檔格式（P1）；不動數值（P1）。
+6. 效能：P1 前後同一 runner 對照 §6.2 指標，任一項回退 >10% 即回滾；`matchModifiers` 快照只在開局算一次，不進每幀路徑。
+
+### 4.3 不在 P1 做
+
+- 不拆 store、不動 persist key、不動 UI 與設計 token、不動 i18n、不搬引擎檔。
+- 不新增 npm 依賴。
+
+---
+
+## 5. 砍除與破壞候選（使用者已同意可破，仍列出待點頭）
+
+| 候選 | 證據 | 建議 |
+|---|---|---|
+| 空目錄 `src/components/scenes/mod-editor-scene/` | 掃描 0 檔（TD-12 同類） | 直接刪 |
+| `src/components/hl/**` 退役 | `hl-*` 類名只剩 82 次／3 檔，但 `components/hl` 被 20+ 檔 import | P5 先把 import 遷到 arc 元件再刪，不在 P1 動 |
+| `SelectionCardFrame` | 2026-12-05 稽核：只剩 `IconLibraryPanel` 用 | P5 評估刪 |
+| 5 個舊 persist `migrate` | 只有 modStore／shopStore／skinStore／talentStore／workshopStore 有 | P3 單一信封時移除 |
+| 進行中局存檔 | 目前 `partialize` 只存 6 個偏好鍵，世界不持久化 | 明確不存；避免 P3 擴大範圍 |
+| 場景合併／砍場景 | 16 個 root scene 檔＋17 個場景子目錄 | 需逐場景看使用率，建議 P5 再談；本輪不擅自砍 |
+
+---
+
+## 6. 效能驗收：基準、指標、門檻
+
+### 6.1 現有量測工具（全部可重用，不新增依賴）
+
+| 工具 | 位置 | 量什麼 | 現況限制 |
+|---|---|---|---|
+| 自動戰鬥 bench | `vitest.bench.config.ts` → `src/test/autobattleBench.test.ts`；`npm run test:bench` | 63,000 tick × 2 策略（legacy vs utility）；策略正確性與決策成本 | 約 305s；只在 `workflow_dispatch` 的 `bench` job 跑；是策略研究，不是效能回歸測試 |
+| 冷卻快路徑對照 | `src/test/updateTowersPerf.test.ts` | 4,500 敵人 × 100 塔下「冷卻快路徑 vs 完整掃描」的相對成本 | jsdom 內，不比絕對毫秒（正確做法） |
+| 渲染去重 | `src/test/renderPerfCache.test.ts` | canvas 呼叫次數（beginPath／arc／stroke／setLineDash）、jammer 光環每幀快取 | 只鎖呼叫次數，不鎖時間 |
+| perfMonitor | `src/utils/perfMonitor.ts`、`PerfOverlay`、Dev 面板 `PerfSection` | 各 stage 的 avg／max／count（1 秒視窗） | 需手動開啟；無絕對門檻 |
+| StressTestHud | `src/components/ui/StressTestHud.tsx` | FPS、幀時間 avg／p50／p95／max、jank、samples | 只能手動壓測（TD-27） |
+| bundle 預算 | `scripts/ci/guards.mjs --bundle`（CI 靜態 job「打包體積預算」） | 主 chunk 大小，上限 1.18 MB | 需 `dist/`，只能 CI 跑 |
+| 視覺截圖耗時 | `scripts/visual-check.mjs` → `report.json` 的 timing | 各場景載入與截圖耗時 | 非正式效能指標，僅參考 |
+
+### 6.2 重構前必須先量的基線（P0 一次量完）
+
+| 指標 | 工具／情境 | 記錄方式 |
+|---|---|---|
+| 主 chunk 大小 | CI 靜態 job `guards --bundle` | 位元組數＋run id |
+| 主迴圈 stage avg／max | perfMonitor 開著，壓測情境：4,500 敵人 × 100 塔（同 updateTowersPerf fixture）與 7,587 敵人畫面 | 每 stage 的 avg／max，3 次取中位數 |
+| 幀時間 p50／p95／max、FPS、jank | StressTestHud，1600×900，固定 60 秒 | 中位數＋樣本數 |
+| 冷卻快路徑比值 | `updateTowersPerf.test.ts` 的相對比值 | 比值 |
+| canvas 呼叫次數 | `renderPerfCache.test.ts` counters | 次數 |
+| 自動戰鬥決策耗時／結果 | `test:bench` 的輸出 | 時間＋勝率／覆蓋，附 run id |
+
+> 本機不得跑（AGENTS §13.9）；基線只能在 CI 手動 job（`gh workflow run ci.yml`）或由使用者在本機 Dev 面板／StressTestHud 量，再把數字貼進報告。本會話 `ops_bash` 不可用，我無法代跑 `gh`。
+
+### 6.3 門檻
+
+- **不回退**：任何階段後，同一 runner（ubuntu-24.04）、同一 Node 版本、3 次取中位數，任一 §6.2 指標不得比基線差 > 10%；超過 → 回滾該 commit 或先修再合。
+- **P4 改善目標**（headless 引擎完成後）：
+  - 壓測 7,587 敵人 p95 幀時間較基線 −20% 以上；
+  - 主迴圈 stage 總 avg 較基線 −25% 以上；
+  - `updateTowers` 冷卻快路徑維持 ≥ 10× 優勢（現有測試鎖住）；
+  - 主 chunk 不增加（維持 1.18 MB 預算內）；
+  - 自動戰鬥 bench 不退化（策略結果不變、決策耗時不變差）。
+- **未達標的處理**：照實寫「實測差距 X%，未達目標」，不宣稱效能提升；分析是量測噪音（runner 變異）還是真回退。
+
+### 6.4 怎麼量（固定流程，每階段一次）
+
+1. 基線 commit 記下 run id；重構 commit 用同一個 workflow、同一個 runner。
+2. 每組量測 3 次取中位數，避開 runner 排隊高峰（比對 `gh run view` 的 runner 名稱）。
+3. 把 `metric | baseline | after | delta | 判定` 寫進 `docs/research/2027-01-02-perf-baseline.md`（或同目錄後續報告），每階段更新。
+4. 效能相關改動的 DoD：`updateTowersPerf`／`renderPerfCache` 綠 ＋ CI bench 結果 ＋ Dev 面板 p95 數據（AGENTS §7.3）。
+5. 跨 commit 只比相對值，不把 jsdom 毫秒當絕對值（AGENTS §4.5 的 18.3ms → 0.98ms 是特定機器的數字）。
+
+### 6.5 各階段的效能 gate
+
+| 階段 | 必過 gate |
+|---|---|
+| P0 | §6.2 六項基線齊全；`updateTowersPerf`、`renderPerfCache` 綠 |
+| P1 | 無回退 >10%；`matchModifiers` 快照只在開局算一次，不進每幀路徑（加一條行為測試：開局後天賦變動不影響本局） |
+| P2 | 事件以每幀批次消費（不得逐筆觸發成就／統計，AGENTS §4.5）；`updateTowersPerf` 比值不變差 |
+| P3 | store 拆分後訂閱更細：量 React render 次數與 p95，不得因多 store 多出每幀 set |
+| P4 | 達 §6.3 的 P4 目標；`spatialHash` 與冷卻快路徑原樣搬運並由 `updateTowersPerf` 鎖住 |
+| P5 | 主 chunk 仍在 1.18 MB 預算內；visual-check 無新增警告 |
+
+---
+
+## 7. 風險與取捨
+
+- **效能**：世界模擬若移出 store，React 投影要節流（例如每 N 幀或只投影 HUD 需要的純量），且 `spatialHash`、`updateTowers` 冷卻快路徑必須原樣搬運（AGENTS §4.5 的 18.3ms → 0.98ms 成果不能回退）。
+- **回歸**：174 個測試檔是資產；P2–P4 每個階段先補表徵測試再搬。
+- **文件**：P0 先修正 AGENTS.md／README 的漂移（`hardline.css` 不存在、檔案數兩份、token 前綴），否則後續 AI 會照錯的文件改。
+- **本會話限制**：`ops_bash` 回報 EXECUTOR_UNAVAILABLE，本輪無法執行 `gh run list`／`guards --debt`／`i18n:check`；本報告所有計數來自唯讀檔案工具。實際改動的驗證仍只能走 GitHub Actions（AGENTS §13.9）。
+
+---
+
+## 8. 待你拍板的四件事
+
+1. **世界狀態移出 React store、改 headless 引擎**（P4）——推薦做，這是「顛覆性」的核心；若只想先要 P1–P3，也可停在薄 store。
+2. **存檔收斂成單一版本化信封並丟舊 migrate**（P3）——你已說可破存檔，推薦直接做。
+3. **`components/hl` 退役**（P5）——推薦做，但排最後，因為它被 20+ 檔 import。
+4. **效能門檻數值**——推薦照 §6.3：回退上限 10%、P4 目標壓測 p95 −20%／stage 總 avg −25%、主 chunk 不增加。若你覺得太鬆或太緊，直接改數字。
+
+下一步：你點頭 P1，我就從第 1 項 `MatchModifiers` 型別開始，一檔一 commit、push 後由 CI 驗。
