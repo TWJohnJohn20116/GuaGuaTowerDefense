@@ -670,3 +670,7 @@ export function useGameSceneEffects(): GameSceneEffectsReturn {
   }, [isPaused, isGameOver, waveActive, gameSpeed, selectedPath, currentWave, spawnEnemy, stepMatchFrame, updateSkills, updatePlayerSkills, takeDamage, runAutoBattleLogic, updateVisualEffects, addImpactParticles, addDeathAnimation, addMoneyText]);
 
   // ===== 計算倒數顯示條件 =====
+  const showCountdown = autoStartWave && !waveActive && !isPaused && !isGameOver && !pendingProtocolChoices && (endlessMode || maxWaves === 0 || currentWave < maxWaves);
+
+  return { countdown, showCountdown };
+}

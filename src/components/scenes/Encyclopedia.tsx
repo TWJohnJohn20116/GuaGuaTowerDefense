@@ -10,7 +10,6 @@
 
 import { useState, useMemo, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { useModStore } from '@/store/modStore';
-import { useGameStore } from '@/store/gameStore';
 import { useShellStore } from '@/store/shellStore';
 import { ENEMY_DATA, TOWER_DATA, PATHS, STATUS_EFFECTS } from '@/data/gameData';
 import { PLAYER_SKILLS } from '@/data/playerSkillData';
@@ -730,3 +729,33 @@ export default function Encyclopedia() {
 /* ------------------------------------------------------------------ 小零件 */
 
 function CardStat({
+  label,
+  value,
+  tone = 'ink',
+  className = '',
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  tone?: 'ink' | 'signal' | 'alarm' | 'reach';
+  className?: string;
+}) {
+  const color =
+    tone === 'signal'
+      ? 'text-[var(--arc-gold)]'
+      : tone === 'alarm'
+        ? 'text-[var(--arc-alert)]'
+        : tone === 'reach'
+          ? 'text-[var(--arc-reach)]'
+          : 'text-[var(--arc-ink)]';
+
+  return (
+    <span className={`flex min-w-0 flex-col gap-1 ${className}`}>
+      <span className="arc-label truncate">{label}</span>
+      <span className={`truncate font-mono text-[11.5px] font-semibold leading-none tabular-nums ${color}`}>
+        {value}
+      </span>
+    </span>
+  );
+}
+
+
