@@ -5,6 +5,8 @@
  * 不得 import 其他 store（talentStore／statsStore／tutorialStore／achievementStore…）
  * 或 services（音效、存檔…）。模擬層要的是「開局快照」與「領域事件」，
  * 不是即時讀取局外狀態（見 docs/research/2027-01-02-architecture-refactor-blueprint.md §2）。
+ * 例外（P3 prefsStore 抽出後）：gameLoop 的 orchestrator 可讀寫 @/store/prefsStore 的 gameSpeed，
+ * 因為「遊戲速度」是每幀控制輸入（原本就在 GameStore 狀態內），不是局外養成資料。
  *
  * 規則二：引擎層 src/engine/** 不得 import store 實作、services、components、react、zustand；
  * 只允許純資料／工具／型別（@/store/gameStoreUtils、gameStoreWindHelper、gameStoreTypes、gameLoop/pathHelpers）。
@@ -37,6 +39,7 @@ function collect(dir, out = []) {
 
 /** 回傳違規原因；允許則回傳 null。gameStoreUtils／gameStoreWindHelper／gameStoreTypes 是純工具與型別，不算 store。 */
 function violation(spec) {
+  if (spec === '@/store/prefsStore') return null; // P3：gameSpeed 是每幀控制輸入
   if (spec.startsWith('@/services/')) return 'services';
   const isStorePath = spec.startsWith('@/store/') || spec.startsWith('../');
   const last = spec.split('/').pop() ?? '';
